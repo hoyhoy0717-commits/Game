@@ -1,0 +1,4 @@
+id,name,grade,element,role,attack,attackSpeed,range,skillType,skillChance,skillValue,skillRadius,skillDuration,description
+# 예시 2줄 — 기획의 48명으로 교체하세요. grade: Common/Rare/Epic/Legendary/Mythic/Transcendent, element: Fire/Water/Wind/Light, role: SingleDps/AoeDps/Debuffer/Buffer
+sample_fire_01,예시-불꽃,Common,Fire,SingleDps,10,1.0,2.5,Projectile,0.1,3,0,0,예시 캐릭터
+sample_water_01,예시-물방울,Common,Water,Debuffer,6,1.0,2.5,Slow,0.2,0.3,1.0,1.5,예시 캐릭터
