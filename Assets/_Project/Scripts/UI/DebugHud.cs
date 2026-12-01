@@ -47,13 +47,15 @@ namespace MagicalGirlDefense.UI
             if (_gm == null || !_gm.enabled) return;
             InitStyles();
 
-            float s = Screen.width / RefWidth;
-            float h = Screen.height / s;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(s, s, 1f));
+            // 노치/홈바를 피해 안전 영역 안에만 그림
+            Rect sa = Screen.safeArea;
+            float s = sa.width / RefWidth;
+            float h = sa.height / s;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(sa.x, Screen.height - sa.yMax, 0f), Quaternion.identity, new Vector3(s, s, 1f));
 
             DrawTopBar();
             DrawSynergies();
-            DrawField(s);
+            DrawField(sa, s);
             DrawBottom(h);
 
             if (_toast != null && Time.unscaledTime < _toastUntil)
@@ -104,20 +106,20 @@ namespace MagicalGirlDefense.UI
 
         // ---------- 필드 ----------
 
-        void DrawField(float s)
+        void DrawField(Rect sa, float s)
         {
             var cam = Camera.main;
             if (cam == null) return;
             var board = _gm.Board;
 
-            Vector2 a = ToGui(cam, Board.CellToWorld(0, 0), s);
-            Vector2 b = ToGui(cam, Board.CellToWorld(1, 0), s);
+            Vector2 a = ToGui(cam, Board.CellToWorld(0, 0), sa, s);
+            Vector2 b = ToGui(cam, Board.CellToWorld(1, 0), sa, s);
             float cell = Mathf.Abs(b.x - a.x);
 
             for (int x = 0; x < Board.Cols; x++)
             for (int y = 0; y < Board.Rows; y++)
             {
-                Vector2 c = ToGui(cam, Board.CellToWorld(x, y), s);
+                Vector2 c = ToGui(cam, Board.CellToWorld(x, y), sa, s);
                 var rect = new Rect(c.x - cell / 2, c.y - cell / 2, cell, cell);
                 var u = board.Field[x, y];
 
@@ -131,10 +133,10 @@ namespace MagicalGirlDefense.UI
             }
         }
 
-        static Vector2 ToGui(Camera cam, Vector2 world, float s)
+        static Vector2 ToGui(Camera cam, Vector2 world, Rect sa, float s)
         {
             Vector3 sp = cam.WorldToScreenPoint(world);
-            return new Vector2(sp.x / s, (Screen.height - sp.y) / s);
+            return new Vector2((sp.x - sa.x) / s, (sa.yMax - sp.y) / s);
         }
 
         void OnFieldTapped(int x, int y)

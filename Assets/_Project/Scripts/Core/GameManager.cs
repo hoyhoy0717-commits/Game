@@ -45,6 +45,9 @@ namespace MagicalGirlDefense.Core
                 return;
             }
 
+            Application.targetFrameRate = 60;          // 모바일 기본 30fps → 60fps
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
             Rng = new System.Random();
             Path = new PathLoop(
                 new Vector2(-4.6f, 4.6f), new Vector2(4.6f, 4.6f),
