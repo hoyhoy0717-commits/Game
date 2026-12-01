@@ -34,7 +34,7 @@ namespace MagicalGirlDefense.Data
         public int startCoins = 10;
         public int baseWaveIncome = 4;
         public int interestPer = 10;      // 보유 10코인당
-        public int maxInterest = 3;
+        public int maxInterest = 5;
         public int bossClearBonus = 10;
 
         [Header("레벨표")]

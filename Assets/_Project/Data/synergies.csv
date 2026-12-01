@@ -17,7 +17,7 @@ tag_class2a,2학년 A반,Tag,Class2A,-,3|5|8,SkillChancePercent,5|10|20,스킬 �
 tag_firstgen,1세대,Tag,FirstGen,-,2|4|6,BossDamagePercent,15|35|60,보스에게 주는 피해 증가
 tag_rookie,신참,Tag,Rookie,-,2|3,WaveIncome,1|2,웨이브 종료 시 코인 추가
 # ===== 인연 (Bond) =====
-bond_tachibana,타치바나 가,Bond,-,tachibana_akari|tachibana_shiho|yuugure_yuu,2|3,AttackPercent,15|40,가족의 온기
+bond_tachibana,타치바나 가,Bond,-,tachibana_shiho|yuugure_yuu,2,AttackPercent,25,이모와 조카
 bond_childhood,소꿉친구,Bond,-,tachibana_shiho|kuroba_hibiki|tsukiura_ame|maehara_haruka,2|4,AttackSpeedPercent,10|30,오래된 우정
 bond_yoshimura,요시무라 자매,Bond,-,yoshimura_shion|yoshimura_shoko,2,AttackPercent,30,구하고 싶은 동생
 bond_tree,함께 심은 나무,Bond,-,takemi_homura|morino_shun,2,Custom,50,슌의 덩굴에 묶인 적에게 호무라 피해 +50%
