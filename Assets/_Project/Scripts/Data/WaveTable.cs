@@ -9,6 +9,7 @@ namespace MagicalGirlDefense.Data
     {
         public int wave;
         public bool isBoss;
+        public string bossId;         // 보스 웨이브만 사용
         public int enemyCount;
         public float spawnInterval;
         public float hp;

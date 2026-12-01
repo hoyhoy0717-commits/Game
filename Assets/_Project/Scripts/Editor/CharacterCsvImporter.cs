@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using MagicalGirlDefense.Data;
 using UnityEditor;
 using UnityEngine;
@@ -8,75 +10,139 @@ using UnityEngine;
 namespace MagicalGirlDefense.EditorTools
 {
     /// <summary>
-    /// characters.csv → CharacterData 에셋 생성/갱신.
-    /// 컬럼: id,name,grade,element,role,attack,attackSpeed,range,skillType,skillChance,skillValue,skillRadius,skillDuration,description
+    /// characters.csv → CharacterData, synergies.csv → SynergyData 에셋 생성/갱신.
+    /// 다중 값은 '|'로 구분. 설명 칸 외에는 쉼표 금지.
     /// </summary>
     public static class CharacterCsvImporter
     {
-        const string CsvPath = "Assets/_Project/Data/characters.csv";
-        const string OutDir = "Assets/_Project/Data/Characters";
+        const string DataDir = "Assets/_Project/Data";
+        const string CharCsv = DataDir + "/characters.csv";
+        const string SynCsv = DataDir + "/synergies.csv";
 
+        // id,name,magicalName,tier,lineages,tags,role,attack,attackSpeed,range,skillType,skillChance,skillValue,skillRadius,skillDuration,description
         [MenuItem("Tools/MagicalGirl/Import Characters")]
-        public static void Import()
+        public static void ImportCharacters()
         {
-            if (!File.Exists(CsvPath))
+            var rows = ReadRows(CharCsv, 15);
+            if (rows == null) return;
+            EnsureFolder("Characters");
+
+            var ids = new HashSet<string>();
+            foreach (var (line, c) in rows)
             {
-                Debug.LogError($"CSV not found: {CsvPath}");
-                return;
+                string id = c[0];
+                if (!ids.Add(id)) { Debug.LogError($"Line {line}: duplicate id {id}"); continue; }
+
+                var d = LoadOrCreate<CharacterData>($"{DataDir}/Characters/{id}.asset");
+                d.id = id;
+                d.displayName = c[1];
+                d.magicalName = c[2];
+                d.tier = E<Tier>(c[3]);
+                d.lineages = Split(c[4]).Select(E<Lineage>).ToList();
+                d.tags = Split(c[5]).ToList();
+                d.role = E<Role>(c[6]);
+                d.attack = F(c[7]);
+                d.attackSpeed = F(c[8]);
+                d.range = F(c[9]);
+                d.skillType = E<SkillType>(c[10]);
+                d.skillChance = F(c[11]);
+                d.skillValue = F(c[12]);
+                d.skillRadius = F(c[13]);
+                d.skillDuration = F(c[14]);
+                d.description = Rest(c, 15);
+                EditorUtility.SetDirty(d);
             }
-            if (!AssetDatabase.IsValidFolder(OutDir))
-                AssetDatabase.CreateFolder("Assets/_Project/Data", "Characters");
 
-            var lines = File.ReadAllLines(CsvPath);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Imported {ids.Count} characters (expected 48).");
+        }
+
+        // id,name,kind,key,members,thresholds,effect,values,description
+        [MenuItem("Tools/MagicalGirl/Import Synergies")]
+        public static void ImportSynergies()
+        {
+            var rows = ReadRows(SynCsv, 8);
+            if (rows == null) return;
+            EnsureFolder("Synergies");
+
             int count = 0;
-            for (int i = 1; i < lines.Length; i++)
+            foreach (var (line, c) in rows)
             {
-                var line = lines[i].Trim();
-                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var s = LoadOrCreate<SynergyData>($"{DataDir}/Synergies/{c[0]}.asset");
+                s.id = c[0];
+                s.displayName = c[1];
+                s.kind = E<SynergyKind>(c[2]);
+                s.lineage = s.kind == SynergyKind.Lineage ? E<Lineage>(c[3]) : Lineage.None;
+                s.tag = s.kind == SynergyKind.Tag ? c[3] : "";
+                s.memberIds = Split(c[4]).ToList();
+                s.thresholds = Split(c[5]).Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                s.effect = E<SynergyEffect>(c[6]);
+                s.values = Split(c[7]).Select(F).ToArray();
+                s.description = Rest(c, 8);
 
-                var c = line.Split(',');
-                if (c.Length < 13)
-                {
-                    Debug.LogWarning($"Line {i + 1}: column count {c.Length} < 13, skipped");
-                    continue;
-                }
-
-                string id = c[0].Trim();
-                string path = $"{OutDir}/{id}.asset";
-                var data = AssetDatabase.LoadAssetAtPath<CharacterData>(path);
-                if (data == null)
-                {
-                    data = ScriptableObject.CreateInstance<CharacterData>();
-                    AssetDatabase.CreateAsset(data, path);
-                }
-
-                data.id = id;
-                data.displayName = c[1].Trim();
-                data.grade = ParseEnum<Grade>(c[2]);
-                data.element = ParseEnum<Element>(c[3]);
-                data.role = ParseEnum<Role>(c[4]);
-                data.attack = F(c[5]);
-                data.attackSpeed = F(c[6]);
-                data.range = F(c[7]);
-                data.skillType = ParseEnum<SkillType>(c[8]);
-                data.skillChance = F(c[9]);
-                data.skillValue = F(c[10]);
-                data.skillRadius = F(c[11]);
-                data.skillDuration = F(c[12]);
-                data.description = c.Length > 13 ? string.Join(",", c, 13, c.Length - 13).Trim() : "";
-
-                EditorUtility.SetDirty(data);
+                if (s.values.Length != s.thresholds.Length)
+                    Debug.LogWarning($"Line {line}: {s.id} thresholds/values length mismatch");
+                EditorUtility.SetDirty(s);
                 count++;
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"Imported {count} characters (expected 48).");
+            Debug.Log($"Imported {count} synergies.");
         }
 
-        static float F(string s) =>
-            string.IsNullOrWhiteSpace(s) ? 0f : float.Parse(s.Trim(), CultureInfo.InvariantCulture);
+        [MenuItem("Tools/MagicalGirl/Import All")]
+        public static void ImportAll()
+        {
+            ImportCharacters();
+            ImportSynergies();
+        }
 
-        static T ParseEnum<T>(string s) where T : struct =>
-            (T)Enum.Parse(typeof(T), s.Trim(), true);
+        // ---------- helpers ----------
+
+        static List<(int line, string[] cols)> ReadRows(string path, int minCols)
+        {
+            if (!File.Exists(path)) { Debug.LogError($"CSV not found: {path}"); return null; }
+            var result = new List<(int, string[])>();
+            var lines = File.ReadAllLines(path);
+            for (int i = 1; i < lines.Length; i++)
+            {
+                var line = lines[i].Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var c = line.Split(',').Select(x => x.Trim()).ToArray();
+                if (c.Length < minCols)
+                {
+                    Debug.LogWarning($"{Path.GetFileName(path)} line {i + 1}: {c.Length} cols < {minCols}, skipped");
+                    continue;
+                }
+                result.Add((i + 1, c));
+            }
+            return result;
+        }
+
+        static T LoadOrCreate<T>(string path) where T : ScriptableObject
+        {
+            var a = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (a != null) return a;
+            a = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(a, path);
+            return a;
+        }
+
+        static void EnsureFolder(string name)
+        {
+            if (!AssetDatabase.IsValidFolder($"{DataDir}/{name}"))
+                AssetDatabase.CreateFolder(DataDir, name);
+        }
+
+        static IEnumerable<string> Split(string s) =>
+            s.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Select(x => x.Trim()).Where(x => x != "-");
+
+        static string Rest(string[] c, int from) =>
+            c.Length > from ? string.Join(",", c, from, c.Length - from) : "";
+
+        static float F(string s) =>
+            string.IsNullOrWhiteSpace(s) ? 0f : float.Parse(s, CultureInfo.InvariantCulture);
+
+        static T E<T>(string s) where T : struct => (T)Enum.Parse(typeof(T), s, true);
     }
 }
