@@ -26,7 +26,9 @@ namespace MagicalGirlDefense.EditorTools
         };
 
         [MenuItem("Tools/MagicalGirl/Generate Wave Table (1-100)")]
-        public static void Generate()
+        public static void Generate() => GenerateTable();
+
+        public static WaveTable GenerateTable()
         {
             var table = AssetDatabase.LoadAssetAtPath<WaveTable>(AssetPath);
             if (table == null)
@@ -60,6 +62,7 @@ namespace MagicalGirlDefense.EditorTools
             EditorUtility.SetDirty(table);
             AssetDatabase.SaveAssets();
             Debug.Log($"WaveTable generated: {table.waves.Count} waves → {AssetPath}");
+            return table;
         }
     }
 }

@@ -1,0 +1,61 @@
+using MagicalGirlDefense.Core;
+using MagicalGirlDefense.Data;
+
+namespace MagicalGirlDefense.Systems
+{
+    public class ShopSystem
+    {
+        readonly GameManager _gm;
+        public readonly CharacterData[] Offers;
+
+        public ShopSystem(GameManager gm)
+        {
+            _gm = gm;
+            Offers = new CharacterData[gm.Db.shop.shopSlots];
+        }
+
+        ShopConfig Cfg => _gm.Db.shop;
+
+        public void Refresh()
+        {
+            for (int i = 0; i < Offers.Length; i++)
+            {
+                var tier = Cfg.RollTier(_gm.Level, _gm.Rng);
+                var pool = _gm.Db.ByTier(tier);
+                // 해당 등급에 캐릭터가 없으면 한 단계씩 낮춤
+                while (pool.Count == 0 && tier > Tier.Common)
+                {
+                    tier--;
+                    pool = _gm.Db.ByTier(tier);
+                }
+                Offers[i] = pool.Count > 0 ? pool[_gm.Rng.Next(pool.Count)] : null;
+            }
+        }
+
+        public bool Reroll()
+        {
+            if (_gm.Coins < Cfg.rerollCost) return false;
+            _gm.Coins -= Cfg.rerollCost;
+            Refresh();
+            return true;
+        }
+
+        public bool Buy(int index)
+        {
+            var d = Offers[index];
+            if (d == null || _gm.Coins < d.Cost || !_gm.Board.CanAdd(d)) return false;
+            _gm.Coins -= d.Cost;
+            Offers[index] = null;
+            _gm.Board.AddNew(d);
+            return true;
+        }
+
+        public bool BuyXp()
+        {
+            if (_gm.Coins < Cfg.buyXpCost || _gm.IsMaxLevel) return false;
+            _gm.Coins -= Cfg.buyXpCost;
+            _gm.AddXp(Cfg.buyXpAmount);
+            return true;
+        }
+    }
+}

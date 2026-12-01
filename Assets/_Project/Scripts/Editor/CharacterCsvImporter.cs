@@ -21,10 +21,13 @@ namespace MagicalGirlDefense.EditorTools
 
         // id,name,magicalName,tier,lineages,tags,role,attack,attackSpeed,range,skillType,skillChance,skillValue,skillRadius,skillDuration,description
         [MenuItem("Tools/MagicalGirl/Import Characters")]
-        public static void ImportCharacters()
+        public static void ImportCharactersMenu() => ImportCharacters();
+
+        public static List<CharacterData> ImportCharacters()
         {
+            var list = new List<CharacterData>();
             var rows = ReadRows(CharCsv, 15);
-            if (rows == null) return;
+            if (rows == null) return list;
             EnsureFolder("Characters");
 
             var ids = new HashSet<string>();
@@ -51,18 +54,23 @@ namespace MagicalGirlDefense.EditorTools
                 d.skillDuration = F(c[14]);
                 d.description = Rest(c, 15);
                 EditorUtility.SetDirty(d);
+                list.Add(d);
             }
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"Imported {ids.Count} characters (expected 48).");
+            Debug.Log($"Imported {list.Count} characters.");
+            return list;
         }
 
         // id,name,kind,key,members,thresholds,effect,values,description
         [MenuItem("Tools/MagicalGirl/Import Synergies")]
-        public static void ImportSynergies()
+        public static void ImportSynergiesMenu() => ImportSynergies();
+
+        public static List<SynergyData> ImportSynergies()
         {
+            var list = new List<SynergyData>();
             var rows = ReadRows(SynCsv, 8);
-            if (rows == null) return;
+            if (rows == null) return list;
             EnsureFolder("Synergies");
 
             int count = 0;
@@ -83,18 +91,36 @@ namespace MagicalGirlDefense.EditorTools
                 if (s.values.Length != s.thresholds.Length)
                     Debug.LogWarning($"Line {line}: {s.id} thresholds/values length mismatch");
                 EditorUtility.SetDirty(s);
+                list.Add(s);
                 count++;
             }
 
             AssetDatabase.SaveAssets();
             Debug.Log($"Imported {count} synergies.");
+            return list;
         }
 
+        /// <summary>CSV 2개 임포트 + 웨이브표/상점설정 확보 + Resources/GameDatabase 생성.</summary>
         [MenuItem("Tools/MagicalGirl/Import All")]
         public static void ImportAll()
         {
-            ImportCharacters();
-            ImportSynergies();
+            var chars = ImportCharacters();
+            var syns = ImportSynergies();
+
+            var wave = AssetDatabase.LoadAssetAtPath<WaveTable>(DataDir + "/WaveTable.asset")
+                       ?? WaveTableGenerator.GenerateTable();
+            var shop = LoadOrCreate<ShopConfig>(DataDir + "/ShopConfig.asset");
+
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/Resources"))
+                AssetDatabase.CreateFolder("Assets/_Project", "Resources");
+            var db = LoadOrCreate<GameDatabase>("Assets/_Project/Resources/" + GameDatabase.ResourcePath + ".asset");
+            db.characters = chars;
+            db.synergies = syns;
+            db.waveTable = wave;
+            db.shop = shop;
+            EditorUtility.SetDirty(db);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"GameDatabase ready: {chars.Count} characters, {syns.Count} synergies. Press Play.");
         }
 
         // ---------- helpers ----------
