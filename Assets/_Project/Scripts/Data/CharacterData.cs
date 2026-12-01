@@ -45,6 +45,12 @@ namespace MagicalGirlDefense.Data
         public float AttackAt(int star) => attack * StarMultiplier(star);
         public float DpsAt(int star) => AttackAt(star) * attackSpeed;
 
+        /// <summary>상점 구매 비용 (1~5 코인)</summary>
+        public int Cost => (int)tier + 1;
+
+        /// <summary>판매 시 환급: 투입한 1성 개수 × 비용</summary>
+        public int SellValue(int star) => Cost * (int)Mathf.Pow(MergeCount, star - 1);
+
         public bool HasLineage(Lineage l) => lineages.Contains(l);
         public bool HasTag(string t) => tags.Contains(t);
     }

@@ -15,7 +15,7 @@ tag_magicalgirl,마법소녀,Tag,MagicalGirl,-,3|6|9,AttackPercent,8|18|30,현�
 tag_darkconsort,다크 컨소트,Tag,DarkConsort,-,3|6|9,AttackPercent,15|30|50,타락한 힘: 공격력 대폭 증가
 tag_class2a,2학년 A반,Tag,Class2A,-,3|5|8,SkillChancePercent,5|10|20,스킬 발동 확률 증가 (호시미 미라이 담임 포함)
 tag_firstgen,1세대,Tag,FirstGen,-,2|4|6,BossDamagePercent,15|35|60,보스에게 주는 피해 증가
-tag_rookie,신참,Tag,Rookie,-,2|3,GoldPerKill,1|2,처치 골드 증가
+tag_rookie,신참,Tag,Rookie,-,2|3,WaveIncome,1|2,웨이브 종료 시 코인 추가
 # ===== 인연 (Bond) =====
 bond_tachibana,타치바나 가,Bond,-,tachibana_akari|tachibana_shiho|yuugure_yuu,2|3,AttackPercent,15|40,가족의 온기
 bond_childhood,소꿉친구,Bond,-,tachibana_shiho|kuroba_hibiki|tsukiura_ame|maehara_haruka,2|4,AttackSpeedPercent,10|30,오래된 우정
@@ -31,7 +31,7 @@ bond_courage,구원의 한마디,Bond,-,amamiya_riko|tachibana_shiho,2,AttackSpe
 bond_obsession,집착의 포탈,Bond,-,hazama_mayoi|amamiya_riko,2,Custom,2,마요이 스킬 확률 2배 / 10% 확률로 마요이 자폭 기절
 bond_split,분열의 기억,Bond,-,takemi_homura|suou_seika,2,CritChance,20,갈라선 동료
 bond_lost,잃어버린 동료들,Bond,-,kagamiya_ena|nishimiya_yume|yozaki_makoto,2|3,AttackPercent,15|35,다시 만난 동료
-bond_sapphire,사파이어 휘하,Bond,-,kurosaka_kaya|kagamiya_ena|yozaki_makoto,2|3,GoldPerKill,1|3,정보와 자금
+bond_sapphire,사파이어 휘하,Bond,-,kurosaka_kaya|kagamiya_ena|yozaki_makoto,2|3,WaveIncome,1|3,정보와 자금
 bond_secret,하루의 비밀,Bond,-,asahina_haru|maehara_haruka|kujo_mizuho|shirakawa_ruri,2|4,AttackPercent,15|45,억제된 충동
 bond_loop,루프 너머,Bond,-,otowa_chloe|tachibana_shiho,2,SkillChancePercent,15,반복된 시간의 끝
 bond_accident,그날의 사고,Bond,-,kurose_akane|kanamori_ritsu,2,AttackPercent,20,다시 맡기는 신뢰

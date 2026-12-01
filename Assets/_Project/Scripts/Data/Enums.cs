@@ -1,7 +1,7 @@
 namespace MagicalGirlDefense.Data
 {
-    /// <summary>소환 확률 등급. 성급(★)과는 별개.</summary>
-    public enum Tier { Common, Rare, Epic, Legendary, Mythic }
+    /// <summary>상점 등급. 구매 비용 = (int)tier + 1 코인. 성급(★)과는 별개.</summary>
+    public enum Tier { Common, Uncommon, Rare, Epic, Legend }
 
     /// <summary>마법소녀 계열(보석 색). 이중 계열 캐릭터는 2개를 가짐.</summary>
     public enum Lineage
@@ -37,7 +37,7 @@ namespace MagicalGirlDefense.Data
         ArmorBreak,      // 방깎
         AttackBuff,      // 주변 아군 공격력
         AttackSpeedBuff, // 주변 아군 공속
-        GoldBuff,        // 골드 획득
+        GoldBuff,        // 웨이브 종료 코인 (★당 skillValue)
         PathRewind,      // 적을 경로 뒤로 되돌림
         StackOnKill,     // 처치 시 공격력 누적
         Execute,         // 체력 n% 이하 즉사(보스 제외)
@@ -57,7 +57,7 @@ namespace MagicalGirlDefense.Data
         EnemySlowPercent,
         EnemyArmorReduce,
         BurnDps,             // 공격력 대비 초당 %
-        GoldPerKill,
+        WaveIncome,          // 웨이브 종료 시 추가 코인
         BossDamagePercent,
         ExecuteThreshold,
         PathRewindChance,
