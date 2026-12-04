@@ -53,6 +53,8 @@ namespace MagicalGirlDefense.EditorTools
                 d.skillRadius = F(c[13]);
                 d.skillDuration = F(c[14]);
                 d.description = Rest(c, 15);
+                d.portrait = LoadArt($"Characters/{id}_card.png") ?? d.portrait;
+                d.sprite = LoadArt($"Characters/{id}_sd.png") ?? d.sprite;
                 EditorUtility.SetDirty(d);
                 list.Add(d);
             }
@@ -87,6 +89,9 @@ namespace MagicalGirlDefense.EditorTools
                 s.effect = E<SynergyEffect>(c[6]);
                 s.values = Split(c[7]).Select(F).ToArray();
                 s.description = Rest(c, 8);
+                s.icon = LoadArt($"Synergies/{s.id}.png")
+                         ?? (s.kind == SynergyKind.Bond ? LoadArt("Synergies/bond.png") : null)
+                         ?? s.icon;
 
                 if (s.values.Length != s.thresholds.Length)
                     Debug.LogWarning($"Line {line}: {s.id} thresholds/values length mismatch");
@@ -124,6 +129,15 @@ namespace MagicalGirlDefense.EditorTools
         }
 
         // ---------- helpers ----------
+
+        const string ArtDir = "Assets/_Project/Art/";
+
+        /// <summary>Art 폴더의 스프라이트. 없으면 null (?? 연산을 위해 진짜 null 반환).</summary>
+        static Sprite LoadArt(string relative)
+        {
+            var sp = AssetDatabase.LoadAssetAtPath<Sprite>(ArtDir + relative);
+            return sp != null ? sp : null;
+        }
 
         static List<(int line, string[] cols)> ReadRows(string path, int minCols)
         {

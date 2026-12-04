@@ -23,6 +23,7 @@ namespace MagicalGirlDefense.Data
         public SynergyEffect effect;
         public float[] values = { 0f };      // thresholds와 같은 길이
         [TextArea] public string description;
+        public Sprite icon;
 
         /// <summary>활성 단계 인덱스. 미활성이면 -1.</summary>
         public int LevelFor(int count)

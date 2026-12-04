@@ -35,7 +35,10 @@ namespace MagicalGirlDefense.Entities
         public void SetStar(int star)
         {
             Star = Mathf.Clamp(star, 1, CharacterData.MaxStar);
-            transform.localScale = Vector3.one * (0.7f + 0.12f * Star);
+            // 스프라이트 해상도와 무관하게 칸(1.3)에 맞춤
+            Vector2 size = _sr.sprite.bounds.size;
+            float fit = 1.15f / Mathf.Max(0.01f, Mathf.Max(size.x, size.y));
+            transform.localScale = Vector3.one * fit * (0.8f + 0.1f * Star);
             _stackBonus = 0f;
         }
 
