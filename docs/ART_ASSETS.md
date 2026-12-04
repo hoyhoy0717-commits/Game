@@ -93,7 +93,7 @@
 | `darkshroud_legion.png` | 90웨이브 다크슈라우드 군단 |
 | `tragoedia.png` | 100웨이브 마왕 트라고에디아 |
 
-선택: 보스 체력바 옆 얼굴 `{bossId}_portrait.png` (256×256)
+보스 배너 얼굴 `{bossId}_portrait.png` (256×256)
 
 ## 3. 배경 — `Art/Backgrounds/`
 
@@ -132,6 +132,8 @@
 | 파일명 | 크기 | 용도 |
 |---|---|---|
 | `coin.png` | 64×64 | 코인 |
+| `reroll.png` | 64×64 | 리롤 주사위 |
+| `role_singledps.png` `role_aoedps.png` `role_debuffer.png` `role_buffer.png` | 64×64 | 상점 카드 역할 배지 (선택) |
 | `star.png` | 64×64 | 성급 별 |
 | `logo.png` | 1024×512 | 타이틀 로고 |
 | `app_icon.png` | 1024×1024 | 앱 아이콘 (투명 X) |
