@@ -18,6 +18,9 @@ namespace MagicalGirlDefense.Entities
         public float AuraAttackPct { get; set; }
         public float AuraSpeedPct { get; set; }
 
+        /// <summary>이 유닛이 준 누적 피해 (정보창 표시).</summary>
+        public double TotalDamage { get; set; }
+
         float _cooldown;
         float _stackBonus;
         SpriteRenderer _sr;
@@ -35,10 +38,11 @@ namespace MagicalGirlDefense.Entities
         public void SetStar(int star)
         {
             Star = Mathf.Clamp(star, 1, CharacterData.MaxStar);
-            // 스프라이트 해상도와 무관하게 칸(1.3)에 맞춤
+            // 스프라이트 해상도와 무관하게 칸에 맞춤
             Vector2 size = _sr.sprite.bounds.size;
-            float fit = 1.15f / Mathf.Max(0.01f, Mathf.Max(size.x, size.y));
-            transform.localScale = Vector3.one * fit * (0.8f + 0.1f * Star);
+            float fit = 0.9f / Mathf.Max(0.01f, Mathf.Max(size.x, size.y));
+            float shrink = Data.sprite != null ? 1f : 0.7f; // 임시 원은 조금 작게
+            transform.localScale = Vector3.one * fit * shrink * (0.85f + 0.08f * Star);
             _stackBonus = 0f;
         }
 
@@ -53,7 +57,7 @@ namespace MagicalGirlDefense.Entities
 
             var mods = gm.Synergy.Mods;
             float range = Data.range * (1f + mods.rangePct);
-            var target = gm.Waves.FindTarget(transform.position, range);
+            var target = gm.Waves.FindTarget(transform.position, range, gm.TargetMode);
             if (target == null) return;
 
             float speed = Data.attackSpeed * (1f + mods.attackSpeedPct + AuraSpeedPct);
@@ -74,9 +78,10 @@ namespace MagicalGirlDefense.Entities
 
     public static class LineageColors
     {
-        public static Color Of(CharacterData d)
+        public static Color Of(CharacterData d) => Of(d.lineages.Count > 0 ? d.lineages[0] : Lineage.None);
+
+        public static Color Of(Lineage l)
         {
-            var l = d.lineages.Count > 0 ? d.lineages[0] : Lineage.None;
             return l switch
             {
                 Lineage.Pink => new Color(1f, 0.55f, 0.75f),

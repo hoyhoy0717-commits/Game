@@ -29,7 +29,7 @@ namespace MagicalGirlDefense.Entities
             _sr.sortingOrder = 5;
         }
 
-        public void Spawn(WaveEntry w, PathLoop path)
+        public void Spawn(WaveEntry w, PathLoop path, Sprite art)
         {
             MaxHp = Hp = w.hp;
             Defense = w.defense;
@@ -40,8 +40,12 @@ namespace MagicalGirlDefense.Entities
             Distance = 0f;
             _slowUntil = _stunUntil = _armorUntil = _burnUntil = 0f;
             _burnDps = 0f;
-            transform.localScale = Vector3.one * (IsBoss ? 1.1f : 0.45f);
-            _sr.color = IsBoss ? new Color(0.45f, 0.1f, 0.55f) : new Color(0.25f, 0.2f, 0.3f);
+            _sr.sprite = art != null ? art : SpriteFactory.Circle;
+            _sr.color = art != null ? Color.white
+                : IsBoss ? new Color(0.45f, 0.15f, 0.55f) : new Color(0.3f, 0.25f, 0.38f);
+            Vector2 size = _sr.sprite.bounds.size;
+            float target = IsBoss ? 1.2f : (art != null ? 0.75f : 0.45f);
+            transform.localScale = Vector3.one * target / Mathf.Max(0.01f, Mathf.Max(size.x, size.y));
             transform.position = path.Evaluate(0f);
         }
 

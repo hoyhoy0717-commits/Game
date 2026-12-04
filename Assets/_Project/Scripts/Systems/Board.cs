@@ -10,9 +10,13 @@ namespace MagicalGirlDefense.Systems
     /// <summary>대기석 + 필드(6×3) + 자동 합성.</summary>
     public class Board
     {
-        public const int Cols = 6, Rows = 3;
-        public const float CellSize = 1.3f;
-        public static readonly Vector2 FieldCenter = new Vector2(0f, 0.8f);
+        public const int Cols = 6, Rows = 4;
+        public const float CellSize = 1.0f;
+        public static readonly Vector2 FieldCenter = Vector2.zero;
+
+        /// <summary>적 경로: 배치 격자를 한 칸 바깥에서 둘러싸는 사각형 (칸 중심을 지남).</summary>
+        public static float PathHalfWidth => (Cols / 2f + 0.5f) * CellSize;
+        public static float PathHalfHeight => (Rows / 2f + 0.5f) * CellSize;
 
         readonly GameManager _gm;
         public readonly Unit[] Bench;
@@ -26,6 +30,15 @@ namespace MagicalGirlDefense.Systems
 
         public static Vector2 CellToWorld(int x, int y) =>
             FieldCenter + new Vector2((x - (Cols - 1) / 2f) * CellSize, (y - (Rows - 1) / 2f) * CellSize);
+
+        /// <summary>월드 좌표 → 칸. 격자 밖이면 false.</summary>
+        public static bool WorldToCell(Vector2 world, out int x, out int y)
+        {
+            Vector2 local = (world - FieldCenter) / CellSize;
+            x = Mathf.FloorToInt(local.x + Cols / 2f);
+            y = Mathf.FloorToInt(local.y + Rows / 2f);
+            return x >= 0 && x < Cols && y >= 0 && y < Rows;
+        }
 
         public IEnumerable<Unit> FieldUnits
         {

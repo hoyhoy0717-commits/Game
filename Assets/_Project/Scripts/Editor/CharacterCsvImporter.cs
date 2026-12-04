@@ -123,9 +123,41 @@ namespace MagicalGirlDefense.EditorTools
             db.synergies = syns;
             db.waveTable = wave;
             db.shop = shop;
+            LinkArt(db);
             EditorUtility.SetDirty(db);
             AssetDatabase.SaveAssets();
             Debug.Log($"GameDatabase ready: {chars.Count} characters, {syns.Count} synergies. Press Play.");
+        }
+
+        /// <summary>Art 폴더에서 배경·적·UI 아이콘·폰트를 찾아 연결 (없으면 비워 둠).</summary>
+        static void LinkArt(GameDatabase db)
+        {
+            db.backgrounds = GameDatabase.BackgroundIds
+                .Select(b => new ArtEntry { id = b.id, displayName = b.name, sprite = LoadArt($"Backgrounds/{b.id}.png") })
+                .ToList();
+
+            var enemyIds = new List<string> { "darkshroud_1", "darkshroud_2", "darkshroud_3" };
+            enemyIds.AddRange(BossInfo.Ids);
+            db.enemies = enemyIds
+                .Select(id => new ArtEntry
+                {
+                    id = id,
+                    displayName = BossInfo.Name(id),
+                    sprite = LoadArt($"Enemies/{id}.png"),
+                    portrait = LoadArt($"Enemies/{id}_portrait.png"),
+                })
+                .ToList();
+
+            db.ui = GameDatabase.UiIds
+                .Select(id => new ArtEntry { id = id, sprite = LoadArt($"UI/{id}.png") })
+                .ToList();
+
+            var fontGuid = AssetDatabase.FindAssets("t:Font", new[] { ArtDir + "Fonts" }).FirstOrDefault();
+            db.font = fontGuid != null ? AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(fontGuid)) : null;
+
+            int found = db.backgrounds.Count(e => e.sprite != null) + db.enemies.Count(e => e.sprite != null)
+                        + db.ui.Count(e => e.sprite != null);
+            Debug.Log($"Art linked: {found} images, font {(db.font != null ? db.font.name : "기본")}");
         }
 
         // ---------- helpers ----------

@@ -114,6 +114,10 @@ namespace MagicalGirlDefense.Systems
             if (Mods.burnPct > 0f) e.ApplyBurn(dmg * Mods.burnPct, 2f);
             if (Mods.rewindChance > 0f && _gm.Rng.NextDouble() < Mods.rewindChance) e.Rewind(1f);
 
+            float dealt = Mathf.Min(dmg, e.Hp);
+            u.TotalDamage += dealt;
+            _gm.Dps.Add(dealt);
+
             bool killed = e.TakeDamage(dmg);
             if (!killed && !e.IsBoss)
             {

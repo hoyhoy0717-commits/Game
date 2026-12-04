@@ -1,7 +1,7 @@
 # 마법소녀 랜덤디펜스 — 구현 계획
 
 - 엔진: Unity 6 LTS (2D, URP)
-- 플랫폼: Android / iOS (세로 화면, 터치)
+- 플랫폼: Android / iOS (가로 화면, 터치) — UI 구성은 [`UI_REFERENCE.md`](UI_REFERENCE.md)
 - 모드: 싱글 플레이
 - 목표: **웨이브 100 클리어 (최종 보스: 마왕 트라고에디아)**
 - 캐릭터: 47명 → `Assets/_Project/Data/characters.csv` (파일 순서 = 도감 순서)
@@ -134,7 +134,7 @@ Assets/_Project/
     Editor/      CharacterCsvImporter (Import All), WaveTableGenerator
 ```
 
-모바일: 세로 1080×1920 + Safe Area, 오브젝트 풀링, 0.1초 주기 타겟 탐색, 2배속, 백그라운드 자동 일시정지, `persistentDataPath` JSON 저장, IL2CPP/ARM64.
+모바일: 가로 1920×1080 기준 + Safe Area, 오브젝트 풀링, 0.1초 주기 타겟 탐색, 2배속, 백그라운드 자동 일시정지, `persistentDataPath` JSON 저장, IL2CPP/ARM64.
 
 콘텐츠 표기: 스토어 심의를 고려해 게임 내 텍스트·일러스트는 전투/스토리 요소 중심으로 구성.
 

@@ -20,6 +20,7 @@ namespace MagicalGirlDefense.Core
         public SynergySystem Synergy { get; private set; }
         public WaveSystem Waves { get; private set; }
         public CombatSystem Combat { get; private set; }
+        public DpsMeter Dps { get; } = new DpsMeter();
 
         public int Coins { get; set; }
         public int Level { get; private set; } = 1;
@@ -29,11 +30,23 @@ namespace MagicalGirlDefense.Core
         public bool Won { get; private set; }
         public string ResultText { get; private set; }
 
+        // ---------- 설정 ----------
+        public bool PrepEnabled { get; set; } = true;
+        public TargetMode TargetMode { get; set; } = TargetMode.Boss;
+        public int BackgroundIndex { get; private set; }
+        public bool Paused { get; private set; }
+        public int Speed { get; private set; } = 1;
+
         public int FieldCapacity => Db.shop.Level(Level).fieldSlots;
         public bool IsMaxLevel => Level >= Db.shop.levels.Length;
         public int XpToNext => Db.shop.Level(Level).xpToNext;
 
         Transform _unitRoot;
+        SpriteRenderer _background;
+        SpriteMask _backgroundMask;
+        Rect _fittedRect;
+
+        public static readonly Color PageColor = new Color(0.98f, 0.93f, 0.96f);
 
         void Awake()
         {
@@ -49,9 +62,10 @@ namespace MagicalGirlDefense.Core
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
             Rng = new System.Random();
+            float hw = Board.PathHalfWidth, hh = Board.PathHalfHeight;
             Path = new PathLoop(
-                new Vector2(-4.6f, 4.6f), new Vector2(4.6f, 4.6f),
-                new Vector2(4.6f, -3.0f), new Vector2(-4.6f, -3.0f));
+                new Vector2(-hw, hh), new Vector2(hw, hh),
+                new Vector2(hw, -hh), new Vector2(-hw, -hh));
 
             _unitRoot = new GameObject("Units").transform;
             _unitRoot.SetParent(transform, false);
@@ -68,18 +82,36 @@ namespace MagicalGirlDefense.Core
             Shop.Refresh();
 
             SetupCamera();
-            BuildBackground();
-            gameObject.AddComponent<MagicalGirlDefense.UI.DebugHud>();
+            BuildField();
+            SetBackground(0);
+            gameObject.AddComponent<MagicalGirlDefense.UI.GameHud>();
         }
 
         void Update()
         {
             if (GameOver) return;
             float dt = Time.deltaTime;
+            if (dt <= 0f) return;
             Waves.Tick(dt);
             if (GameOver) return;
             foreach (var u in Board.FieldUnits.ToList()) u.Tick(dt, this);
         }
+
+        // ---------- 시간 ----------
+
+        public void TogglePause()
+        {
+            Paused = !Paused;
+            ApplyTimeScale();
+        }
+
+        public void CycleSpeed()
+        {
+            Speed = Speed >= 3 ? 1 : Speed + 1;
+            ApplyTimeScale();
+        }
+
+        void ApplyTimeScale() => Time.timeScale = GameOver ? 1f : (Paused ? 0f : Speed);
 
         // ---------- 유닛 ----------
 
@@ -136,15 +168,20 @@ namespace MagicalGirlDefense.Core
             if (IsMaxLevel) Xp = 0;
         }
 
-        public void OnWaveEnd(int wave)
+        public int WaveEndBonus()
         {
             int bonus = Synergy.Mods.waveIncome;
             foreach (var u in Board.FieldUnits)
                 if (u.Data.skillType == SkillType.GoldBuff) bonus += Mathf.RoundToInt(u.Data.skillValue * u.Star);
+            return bonus;
+        }
 
-            LastIncome = Db.shop.WaveIncome(Coins, bonus);
+        public void OnWaveEnd(int wave)
+        {
+            LastIncome = Db.shop.WaveIncome(Coins, WaveEndBonus());
             Coins += LastIncome;
             AddXp(Db.shop.xpPerWave);
+            Shop.OnWaveEnd();
         }
 
         public void OnBossKilled(int wave)
@@ -161,7 +198,32 @@ namespace MagicalGirlDefense.Core
             GameOver = true;
             Won = won;
             ResultText = text;
-            Time.timeScale = 1f;
+            Paused = false;
+            ApplyTimeScale();
+        }
+
+        // ---------- 이미지 ----------
+
+        public Sprite EnemySprite(WaveEntry w, int wave)
+        {
+            string id = w.isBoss ? w.bossId : "darkshroud_" + (1 + Mathf.Min(2, (wave - 1) / 34));
+            return GameDatabase.Find(Db.enemies, id)?.sprite;
+        }
+
+        public string BackgroundName(int i) =>
+            i < Db.backgrounds.Count && !string.IsNullOrEmpty(Db.backgrounds[i].displayName)
+                ? Db.backgrounds[i].displayName
+                : GameDatabase.BackgroundIds[i % GameDatabase.BackgroundIds.Length].name;
+
+        public int BackgroundCount => GameDatabase.BackgroundIds.Length;
+
+        public void SetBackground(int index)
+        {
+            BackgroundIndex = (index % BackgroundCount + BackgroundCount) % BackgroundCount;
+            var art = BackgroundIndex < Db.backgrounds.Count ? Db.backgrounds[BackgroundIndex].sprite : null;
+            _background.sprite = art != null ? art : SpriteFactory.Gradient(BackgroundIndex);
+            _background.color = Color.white;
+            _fittedRect = default; // 다음 Fit에서 크기 재계산
         }
 
         // ---------- 화면 ----------
@@ -176,37 +238,87 @@ namespace MagicalGirlDefense.Core
                 cam = go.AddComponent<Camera>();
             }
             cam.orthographic = true;
-            cam.orthographicSize = Mathf.Max(9.6f, 5.4f / cam.aspect);
-            cam.transform.position = new Vector3(0f, 0f, -10f);
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.1f, 0.09f, 0.16f);
+            cam.backgroundColor = PageColor;
         }
 
-        void BuildBackground()
+        /// <summary>
+        /// 필드 월드 영역을 화면의 screenRect(픽셀, 왼쪽 아래 원점)에 맞춤. HUD가 레이아웃 계산 후 호출.
+        /// </summary>
+        public void FitFieldTo(Rect screenRect)
         {
-            var bg = new GameObject("Background").transform;
+            if (screenRect == _fittedRect) return;
+            _fittedRect = screenRect;
+            var cam = Camera.main;
+            if (cam == null || screenRect.width < 1f || screenRect.height < 1f) return;
+
+            const float margin = 0.55f, bannerSpace = 1.15f;
+            float minX = -Board.PathHalfWidth - margin, maxX = Board.PathHalfWidth + margin;
+            float minY = -Board.PathHalfHeight - margin, maxY = Board.PathHalfHeight + margin + bannerSpace;
+            float worldW = maxX - minX, worldH = maxY - minY;
+
+            float ppu = Mathf.Min(screenRect.width / worldW, screenRect.height / worldH);
+            cam.orthographicSize = Screen.height / ppu / 2f;
+
+            var center = new Vector2((minX + maxX) / 2f, (minY + maxY) / 2f);
+            Vector2 offset = (screenRect.center - new Vector2(Screen.width, Screen.height) / 2f) / ppu;
+            cam.transform.position = new Vector3(center.x - offset.x, center.y - offset.y, -10f);
+
+            // 배경은 필드 패널 전체를 덮음 (이미지 비율 유지, 넘치는 부분은 패널 밖이라 HUD가 가림)
+            float visW = screenRect.width / ppu, visH = screenRect.height / ppu;
+            Vector2 size = _background.sprite.bounds.size;
+            bool stretch = _background.sprite.texture != null && _background.sprite.texture.width <= 4;
+            _backgroundMask.transform.position = center;
+            _backgroundMask.transform.localScale = new Vector3(visW, visH, 1f);
+            _background.transform.position = center;
+            _background.transform.localScale = stretch
+                ? new Vector3(visW / size.x, visH / size.y, 1f)
+                : Vector3.one * Mathf.Max(visW / size.x, visH / size.y);
+        }
+
+        void BuildField()
+        {
+            var bg = new GameObject("Field").transform;
             bg.SetParent(transform, false);
 
-            // 경로 점선
-            for (float d = 0f; d < Path.Length; d += 0.35f)
-                MakeQuad(bg, Path.Evaluate(d), 0.18f, new Color(1f, 1f, 1f, 0.12f), 0);
+            _background = MakeSprite(bg, SpriteFactory.Gradient(0), Vector2.zero, 1f, Color.white, -20);
+            _background.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
+            var maskGo = new GameObject("FieldMask");
+            maskGo.transform.SetParent(bg, false);
+            _backgroundMask = maskGo.AddComponent<SpriteMask>();
+            _backgroundMask.sprite = SpriteFactory.Square; // 64px @ 64ppu = 1 unit → scale = 월드 크기
 
-            // 필드 칸
+            // 경로 칸 + 이동 방향 화살표
+            float cell = Board.CellSize;
+            int steps = Mathf.RoundToInt(Path.Length / cell);
+            for (int i = 0; i < steps; i++)
+            {
+                float d = i * cell;
+                Vector2 p = Path.Evaluate(d);
+                Vector2 dir = (Path.Evaluate(d + 0.05f) - p).normalized;
+                MakeSprite(bg, SpriteFactory.RoundedSquare, p, cell * 0.94f, new Color(1f, 0.85f, 0.93f, 0.45f), -10);
+                var arrow = MakeSprite(bg, SpriteFactory.Triangle, p, cell * 0.28f, new Color(0.55f, 0.35f, 0.55f, 0.45f), -9);
+                arrow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+            }
+
+            // 배치 칸
             for (int x = 0; x < Board.Cols; x++)
             for (int y = 0; y < Board.Rows; y++)
-                MakeQuad(bg, Board.CellToWorld(x, y), Board.CellSize * 0.92f, new Color(1f, 1f, 1f, 0.06f), 1);
+                MakeSprite(bg, SpriteFactory.RoundedSquare, Board.CellToWorld(x, y), cell * 0.94f, new Color(1f, 1f, 1f, 0.35f), -10);
         }
 
-        static void MakeQuad(Transform parent, Vector2 pos, float size, Color color, int order)
+        static SpriteRenderer MakeSprite(Transform parent, Sprite sprite, Vector2 pos, float size, Color color, int order)
         {
-            var go = new GameObject("Quad");
+            var go = new GameObject(sprite.name);
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
-            go.transform.localScale = Vector3.one * size;
+            Vector2 b = sprite.bounds.size;
+            go.transform.localScale = Vector3.one * size / Mathf.Max(0.01f, Mathf.Max(b.x, b.y));
             var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = SpriteFactory.Square;
+            sr.sprite = sprite;
             sr.color = color;
             sr.sortingOrder = order;
+            return sr;
         }
     }
 }

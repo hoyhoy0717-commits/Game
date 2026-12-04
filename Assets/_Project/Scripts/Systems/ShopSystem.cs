@@ -32,6 +32,14 @@ namespace MagicalGirlDefense.Systems
             }
         }
 
+        /// <summary>상점 고정 (웨이브 종료 시 자동 새로고침 안 함).</summary>
+        public bool Locked { get; set; }
+
+        public void OnWaveEnd()
+        {
+            if (!Locked) Refresh();
+        }
+
         public bool Reroll()
         {
             if (_gm.Coins < Cfg.rerollCost) return false;

@@ -63,7 +63,12 @@ namespace MagicalGirlDefense.EditorTools
             PlayerSettings.companyName = "MagicalGirl";
             PlayerSettings.productName = "마법소녀 랜덤디펜스";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, BundleId);
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            // 가로 화면 (좌/우 회전만 허용)
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = false;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.runInBackground = false;
 
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
