@@ -45,46 +45,68 @@ namespace MagicalGirlDefense.Data
         Unique           // 캐릭터 전용 로직 (id로 분기)
     }
 
-    public enum SynergyKind { Lineage, Tag, Bond }
+    public enum SynergyKind
+    {
+        Lineage,   // 보석 계열 (핑크·블루…)
+        Trait,     // 성향·소속 (아싸, 기분파, 예술인, 다크 컨소트…)
+        Link,      // 캐릭터 간 관계: 특정 캐릭터가 특정 동료와 조건을 만족하면 강해짐
+    }
+
+    /// <summary>인연(Link) 발동 조건.</summary>
+    public enum LinkCondition
+    {
+        Field,     // 둘 다 필드에 있으면
+        Adjacent,  // 붙어 있으면 (8방향)
+        SameZone,  // 같은 3×3 구역
+        Apart,     // 둘 다 필드에 있지만 다른 구역 (갈라선 사이)
+    }
 
     /// <summary>
-    /// 시너지 효과. 대부분 "전용 규칙"이라 단순 능력치 증가가 아님.
-    /// 값(values)의 의미는 효과마다 다름 — synergies.csv 설명의 {v} 자리에 표시.
+    /// 시너지 효과 하나. CSV에서 "M.Atk=10" 처럼 씀.
+    ///   M. = 해당 캐릭터(멤버)만, T. = 필드 전원, G. = 게임 전체(경제·적).
+    ///   퍼센트 값은 10 = 10%.
     /// </summary>
-    public enum SynergyEffect
+    public enum SynergyStat
     {
-        // --- 기본 능력치 (인연용) ---
-        AttackPercent,       // 공격력 +v%
-        AttackSpeedPercent,  // 공격속도 +v%
-        CritChance,          // 치명타 확률 +v% (치명 2배)
-        SkillChancePercent,  // 스킬 확률 +v% (곱연산)
-        BossDamagePercent,   // 보스 피해 +v%
+        // ----- 유닛 (M./T.) -----
+        Atk,        // 공격력 +%
+        Aspd,       // 공격속도 +%
+        Crit,       // 치명타 확률 +%
+        CritDmg,    // 치명타 피해 +% (기본 200%)
+        Skill,      // 스킬 확률 +% (곱연산)
+        Boss,       // 보스 피해 +%
+        VsDisabled, // 기절·빙결된 적에게 피해 +%
+        Ramp,       // 공격할 때마다 공속 +% 누적 (10중첩, 웨이브마다 초기화)
+        Freeze,     // 같은 적 4회 타격 시 n초 빙결
+        Ignite,     // 피해의 %를 3초간 초당 화상
+        Thunder,    // 4번째 공격마다 낙뢰 (공격력 %)
+        Chains,     // 낙뢰가 튀는 적 수
+        Growth,     // 웨이브가 끝날 때마다 공격력 영구 +% (최대 300%)
+        Focus,      // 같은 적 연속 공격 시 중첩당 피해 +% (5중첩)
+        Curse,      // 맞은 적이 3초간 받는 피해 +%
+        Rewind,     // %확률로 적을 1.5칸 뒤로 (보스 제외)
+        Transform,  // n초마다 다음 공격이 반드시 스킬
+        Darkness,   // 필드의 적 10마리마다 피해 +%
+        Frenzy,     // 필드의 적 10마리마다 공속 +%
+        Teamwork,   // 붙어 있는 아군 1명마다 공속 +%
+        Lone,       // 붙어 있는 아군이 없으면 피해 +%
+        Mood,       // 웨이브마다 기분: 신남(공속) / 화남(공격력) / 침착(치명) +%
 
-        // --- 계열 전용 규칙 ---
-        Ramp,                // 핑크: 공격할 때마다 공속 +v% 누적 (최대 10중첩, 웨이브마다 초기화)
-        Freeze,              // 블루: 같은 적 4회 타격 시 v초 빙결
-        Ignite,              // 레드: 타격 피해의 v%를 초당 화상(3초), 불탄 적이 죽으면 주변으로 번짐
-        Thunder,             // 옐로: 4번째 공격마다 낙뢰가 적 여러 명에게 연쇄 (공격력 v%)
-        Growth,              // 그린: 웨이브가 끝날 때마다 공격력 영구 +v% (최대 +300%)
-        Focus,               // 화이트: 같은 적을 연속 공격할수록 피해 +v% (최대 5중첩)
-        Curse,               // 퍼플: 맞은 적은 3초간 모든 피해 +v% 받음
-        Rewind,              // 경계: v% 확률로 적을 경로 1.5칸 뒤로 (보스 제외)
-        Meteor,              // 별: 6초마다 적이 가장 많은 곳에 유성 (필드 전체 공격력 합 v%)
-        Execute,             // 흑: 체력 v% 이하 일반 적 즉사
-
-        // --- 소속·인연 전용 규칙 ---
-        Transform,           // 마법소녀: v초마다 다음 공격이 반드시 스킬
-        Darkness,            // 다크 컨소트: 필드의 적 10마리마다 피해 +v%
-        Teamwork,            // 2학년 A반: 붙어 있는(8방향) 아군 1명마다 공속 +v%
-        KillCoin,            // 신참·사파이어: 처치당 코인 +v (소수는 누적)
-        VsDisabled,          // 기절·빙결된 적에게 피해 +v%
-        WaveIncome,          // 웨이브 종료 시 코인 +v
+        // ----- 게임 전체 (G.) -----
+        InterestCap,  // 이자 최대치 +n
+        WaveGold,     // 웨이브 종료 코인 +n
+        KillCoin,     // 처치당 코인 +n (소수 누적)
+        GiftEvery,    // n웨이브마다 선물 상자 (코인/경험치/캐릭터)
+        FreeReroll,   // 웨이브마다 무료 새로고침 n회
+        XpWave,       // 웨이브마다 경험치 +n
+        BossTime,     // 보스 제한시간 +n초
+        FieldSlot,    // 배치 수 +n
+        BurnSpread,   // 불타는 적이 죽으면 주변으로 번짐
+        Meteor,       // 6초마다 유성 (필드 공격력 합 %)
+        Execute,      // 체력 % 이하 일반 적 즉사
     }
 
-    /// <summary>시너지가 누구에게 적용되나.</summary>
-    public enum SynergyScope
-    {
-        Members,             // 해당 계열/소속/인연 캐릭터만
-        Team,                // 필드 위 모든 유닛
-    }
+    public enum StatScope { Members, Team, Global }
+
+    public enum Mood { Calm, Excited, Angry }
 }

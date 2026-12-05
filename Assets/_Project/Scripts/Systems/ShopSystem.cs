@@ -35,13 +35,18 @@ namespace MagicalGirlDefense.Systems
         /// <summary>상점 고정 (웨이브 종료 시 자동 새로고침 안 함).</summary>
         public bool Locked { get; set; }
 
+        /// <summary>이번 웨이브 남은 무료 새로고침 (알바생·신입 시너지).</summary>
+        public int FreeRerolls { get; private set; }
+
         public void OnWaveEnd()
         {
+            FreeRerolls = _gm.Synergy.Mods.freeReroll;
             if (!Locked) Refresh();
         }
 
         public bool Reroll()
         {
+            if (FreeRerolls > 0) { FreeRerolls--; Refresh(); return true; }
             if (_gm.Coins < Cfg.rerollCost) return false;
             _gm.Coins -= Cfg.rerollCost;
             Refresh();

@@ -35,14 +35,35 @@ namespace MagicalGirlDefense.Data
 
         public static string Tag(string tag) => tag switch
         {
-            "MagicalGirl" => "마법소녀",
+            "Outsider" => "아싸",
+            "Moody" => "기분파",
+            "Artist" => "예술인",
+            "Wealthy" => "재테크",
+            "PartTimer" => "알바생",
+            "Veteran" => "베테랑",
+            "Leader" => "리더",
             "DarkConsort" => "다크 컨소트",
             "Class2A" => "2-A",
-            "FirstGen" => "1세대",
             "Rookie" => "신참",
-            "Unknown" => "소속불명",
-            "Civilian" => "민간인",
+            "Avenger" => "복수자",
+            "Berserker" => "광전사",
+            "Support" => "서포터",
             _ => tag
+        };
+
+        public static string Mood(Mood m) => m switch
+        {
+            Data.Mood.Excited => "신남 (공속)",
+            Data.Mood.Angry => "화남 (공격력)",
+            _ => "침착 (치명타)"
+        };
+
+        public static string Condition(LinkCondition c) => c switch
+        {
+            LinkCondition.Adjacent => "붙어 있으면",
+            LinkCondition.SameZone => "같은 구역이면",
+            LinkCondition.Apart => "다른 구역이면",
+            _ => "함께 필드에 있으면"
         };
 
         public static string Role(Role r) => r switch

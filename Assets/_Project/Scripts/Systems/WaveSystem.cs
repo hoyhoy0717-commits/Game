@@ -124,7 +124,7 @@ namespace MagicalGirlDefense.Systems
             if (_current.isBoss)
             {
                 Boss = e;
-                BossTimer = _current.bossTimeLimit;
+                BossTimer = _current.bossTimeLimit + _gm.Synergy.Mods.bossTime;
             }
         }
 

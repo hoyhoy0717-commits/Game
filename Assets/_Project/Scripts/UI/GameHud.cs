@@ -65,9 +65,12 @@ namespace MagicalGirlDefense.UI
 
         // ---------- 레이아웃 ----------
 
+        int _noticeSeen;
+
         void Update()
         {
             if (_gm == null || !_gm.enabled) return;
+            if (_gm.NoticeId != _noticeSeen) { _noticeSeen = _gm.NoticeId; Toast(_gm.Notice); }
             Rect sa = Screen.safeArea;
             _s = Mathf.Min(sa.width / RefW, sa.height / RefH);
             _ox = sa.x + (sa.width - RefW * _s) / 2f;
@@ -353,11 +356,11 @@ namespace MagicalGirlDefense.UI
             GUI.BeginGroup(area);
             float y = -_synScroll;
             float w = area.width;
-            foreach (var kind in new[] { SynergyKind.Lineage, SynergyKind.Tag, SynergyKind.Bond })
+            foreach (var kind in new[] { SynergyKind.Lineage, SynergyKind.Trait, SynergyKind.Link })
             {
                 var group = list.Where(a => a.data.kind == kind).ToList();
                 if (group.Count == 0) continue;
-                string title = kind == SynergyKind.Lineage ? "계열" : kind == SynergyKind.Tag ? "소속" : "인연";
+                string title = KindTitle(kind);
                 Theme.Label(new Rect(8, y, w, 28), title, 17, Theme.SubText, TextAnchor.MiddleLeft, true);
                 y += 30;
                 foreach (var a in group) y += DrawSynergyCard(new Rect(0, y, w, 0), a) + 8;
@@ -370,7 +373,7 @@ namespace MagicalGirlDefense.UI
         static Color SynergyColor(SynergyData d) => d.kind switch
         {
             SynergyKind.Lineage => LineageColors.Of(d.lineage),
-            SynergyKind.Tag => Theme.TagColor,
+            SynergyKind.Trait => Theme.TagColor,
             _ => Theme.BondColor
         };
 
@@ -379,7 +382,7 @@ namespace MagicalGirlDefense.UI
         {
             bool on = a.level >= 0;
             Color c = SynergyColor(a.data);
-            string desc = a.data.Describe(a.level);
+            string desc = TierText(a.data, a.level);
             float descH = Theme.Height(desc, r.width - 28, 16) + 6;
             r.height = 70 + descH;
 
@@ -390,12 +393,15 @@ namespace MagicalGirlDefense.UI
             DrawSynergyIcon(icon, a.data, on ? c : new Color(0.85f, 0.82f, 0.86f));
 
             Theme.Label(new Rect(r.x + 58, r.y + 6, r.width - 120, 28), a.data.displayName, 19, on ? Theme.Text : Theme.SubText, TextAnchor.MiddleLeft, true);
-            int next = a.level + 1 < a.data.thresholds.Length ? a.data.thresholds[a.level + 1] : a.data.thresholds[a.data.thresholds.Length - 1];
-            Theme.Label(new Rect(r.xMax - 70, r.y + 6, 60, 28), $"{a.count} / {next}", 18, on ? c * 0.8f : Theme.SubText, TextAnchor.MiddleRight, true);
+            bool link = a.data.kind == SynergyKind.Link;
+            string countText = link ? (on ? "발동" : "대기") : $"{a.count} / {a.NextThreshold}";
+            Theme.Label(new Rect(r.xMax - 70, r.y + 6, 60, 28), countText, 18, on ? c * 0.8f : Theme.SubText, TextAnchor.MiddleRight, true);
+            if (a.data.tag == "Moody" && on)
+                Theme.Label(new Rect(r.x + 58, r.y + 38, r.width - 70, 22), $"오늘 기분: {Labels.Mood(_gm.Synergy.Mood)}", 15, c * 0.8f, TextAnchor.MiddleRight, true);
 
             // 단계 칩
             float cx = r.x + 58;
-            for (int i = 0; i < a.data.thresholds.Length; i++)
+            for (int i = 0; i < (link ? 0 : a.data.thresholds.Length); i++)
             {
                 var chip = new Rect(cx, r.y + 38, 38, 22);
                 bool reached = i <= a.level;
@@ -589,7 +595,7 @@ namespace MagicalGirlDefense.UI
 
             // 능력치
             float atk = u.CurrentAttack(_gm);
-            float spd = u.AttackSpeed;
+            float spd = u.AttackSpeed(_gm);
             float range = d.range;
             y = StatRow(x, y, w, "공격력", d.attack > 0 ? atk.ToString("0") : "-");
             y = StatRow(x, y, w, "공격 속도", d.attackSpeed > 0 ? spd.ToString("0.00") : "-");
@@ -605,7 +611,7 @@ namespace MagicalGirlDefense.UI
             Theme.Label(new Rect(skill.x + 16, skill.y + 42, skill.width - 32, 64), d.description, 18, Theme.Text, TextAnchor.UpperLeft, false, true);
 
             // 이 유닛에 걸린 시너지 효과 + 그린 성장
-            var parts = u.OnField ? mods.Summary().ToList() : new System.Collections.Generic.List<string>();
+            var parts = u.OnField ? mods.Summary(_gm.Synergy.Mood).ToList() : new System.Collections.Generic.List<string>();
             if (u.Growth > 0f) parts.Insert(0, $"성장 +{u.Growth:P0}");
             string synText = parts.Count > 0 ? "시너지: " + string.Join(" · ", parts) : (u.OnField ? "걸린 시너지 없음" : "필드에 배치하면 시너지 적용");
             Theme.Label(new Rect(skill.x + 16, skill.yMax - 46, skill.width - 32, 42), synText, 15, Theme.Accent, TextAnchor.UpperLeft, true, true);
@@ -667,7 +673,7 @@ namespace MagicalGirlDefense.UI
             if (rerollIcon != null) Theme.SpriteFit(dice, rerollIcon);
             else DrawDice(dice);
             Theme.Label(new Rect(rr.x, rr.y + 190, rr.width, 26), _gm.Shop.Locked ? "상점 고정 중" : "새 카드 5장", 16, Theme.SubText, TextAnchor.MiddleCenter);
-            if (Theme.Button(new Rect(rr.x + 14, rr.yMax - 74, rr.width - 28, 58), $"{cfg.rerollCost}G", Theme.AccentSoft, Theme.Text, 20))
+            if (Theme.Button(new Rect(rr.x + 14, rr.yMax - 74, rr.width - 28, 58), _gm.Shop.FreeRerolls > 0 ? $"무료 ×{_gm.Shop.FreeRerolls}" : $"{cfg.rerollCost}G", Theme.AccentSoft, Theme.Text, 20))
                 TryReroll();
         }
 
@@ -849,7 +855,7 @@ namespace MagicalGirlDefense.UI
                 _gm.TargetMode = (TargetMode)(((int)_gm.TargetMode + 1) % 4);
             y += 64;
 
-            int income = _gm.Db.shop.WaveIncome(_gm.Coins, _gm.WaveEndBonus());
+            int income = _gm.Db.shop.WaveIncome(_gm.Coins, _gm.WaveEndBonus(), _gm.Synergy.Mods.interestCap);
             Theme.Label(new Rect(x, y, w, 26), "다음 웨이브 수입", 16, Theme.SubText);
             y += 26;
             CoinLabel(new Rect(x, y, w, 32), $"+{income}", 22);
@@ -965,9 +971,9 @@ namespace MagicalGirlDefense.UI
 
             GUI.BeginGroup(area);
             float y = -_codexScroll, w = area.width;
-            foreach (var kind in new[] { SynergyKind.Lineage, SynergyKind.Tag, SynergyKind.Bond })
+            foreach (var kind in new[] { SynergyKind.Lineage, SynergyKind.Trait, SynergyKind.Link })
             {
-                string title = kind == SynergyKind.Lineage ? "계열" : kind == SynergyKind.Tag ? "소속" : "인연";
+                string title = KindTitle(kind);
                 Theme.Label(new Rect(4, y, w, 34), title, 22, Theme.Accent, TextAnchor.MiddleLeft, true);
                 y += 38;
                 foreach (var syn in _gm.Db.synergies.Where(sy => sy != null && sy.kind == kind))
@@ -977,8 +983,9 @@ namespace MagicalGirlDefense.UI
                         fieldIds.Contains(c.id) ? $"<b><color=#f06aa0>{GivenName(c)}</color></b>"
                         : ownedIds.Contains(c.id) ? $"<color=#4d3852>{GivenName(c)}</color>"
                         : $"<color=#b3a6b8>{GivenName(c)}</color>"));
-                    string head = $"<b>{syn.displayName}</b>  <size=16><color=#9a8aa0>{string.Join("/", syn.thresholds)}명</color></size>";
-                    string sdesc = syn.Describe(-1);
+                    string count = syn.kind == SynergyKind.Link ? "인연" : string.Join("/", syn.thresholds) + "명";
+                    string head = $"<b>{syn.displayName}</b>  <size=16><color=#9a8aa0>{count}</color></size>";
+                    string sdesc = TierText(syn, -1);
                     float h = 34 + Theme.Height(names, w - 90, 18) + Theme.Height(sdesc, w - 90, 16) + 12;
 
                     var row = new Rect(0, y, w, h);
@@ -1003,9 +1010,39 @@ namespace MagicalGirlDefense.UI
             return syn.kind switch
             {
                 SynergyKind.Lineage => all.Where(c => c.HasLineage(syn.lineage)).ToList(),
-                SynergyKind.Tag => all.Where(c => c.HasTag(syn.tag)).ToList(),
-                _ => syn.memberIds.Select(id => _gm.Db.Get(id)).Where(c => c != null).ToList()
+                SynergyKind.Trait => all.Where(c => c.HasTag(syn.tag)).ToList(),
+                _ => new[] { syn.ownerId }.Concat(syn.memberIds).Select(id => _gm.Db.Get(id)).Where(c => c != null).ToList()
             };
+        }
+
+        static string KindTitle(SynergyKind k) =>
+            k == SynergyKind.Lineage ? "계열" : k == SynergyKind.Trait ? "성향·소속" : "인연";
+
+        /// <summary>
+        /// 단계별 효과 목록 (화폐전쟁식). active = 현재 단계 (강조), -1이면 전부 회색.
+        /// 인연은 "상대 · 조건" 한 줄 + 효과.
+        /// </summary>
+        string TierText(SynergyData d, int active)
+        {
+            var sb = new System.Text.StringBuilder();
+            if (!string.IsNullOrEmpty(d.description)) sb.Append(d.description).Append('\n');
+            if (d.kind == SynergyKind.Link)
+            {
+                var partners = d.memberIds.Select(id => _gm.Db.Get(id)).Where(c => c != null).Select(GivenName);
+                sb.Append($"<color=#9a8aa0>{string.Join("·", partners)} · {Labels.Condition(d.condition)}</color>\n");
+                string t = d.TextAt(0);
+                sb.Append(active >= 0 ? $"<b><color=#d04f86>▶ {t}</color></b>" : $"<color=#9a8aa0>{t}</color>");
+                return sb.ToString();
+            }
+            for (int i = 0; i < d.thresholds.Length; i++)
+            {
+                string line = $"({d.thresholds[i]}) {d.TextAt(i)}";
+                if (i == active) sb.Append($"<b><color=#d04f86>▶ {line}</color></b>");
+                else if (i < active) sb.Append($"<color=#7a6a80>{line}</color>");
+                else sb.Append($"<color=#b3a6b8>{line}</color>");
+                if (i < d.thresholds.Length - 1) sb.Append('\n');
+            }
+            return sb.ToString();
         }
 
         // ---------- 게임 종료 ----------

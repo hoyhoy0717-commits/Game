@@ -1,40 +1,57 @@
-id,name,kind,key,members,thresholds,effect,values,scope,description
-# 설명의 {v}는 단계별 수치로 바뀌어 표시됨 (현재 단계 강조). scope: Members=해당 캐릭터만, Team=필드 전체
-# ===== 계열 (Lineage) — 쿠모 아야노(Rainbow)는 모든 계열 +1 =====
-lin_pink,하트(핑크),Lineage,Pink,-,2|4,Ramp,3|6,Members,공격할 때마다 공격속도 +{v}% 누적 (최대 10중첩). 웨이브가 시작되면 초기화
-lin_blue,빙결(블루),Lineage,Blue,-,2|4|6,Freeze,0.6|1|1.5,Members,같은 적을 4번 맞히면 {v}초간 얼림 (보스는 30%)
-lin_red,연소(레드),Lineage,Red,-,2|4|6,Ignite,15|30|50,Members,피해의 {v}%를 3초간 초당 화상으로. 불타는 적이 죽으면 주변 적에게 불이 번짐
-lin_yellow,낙뢰(옐로),Lineage,Yellow,-,2|4|6,Thunder,60|90|130,Members,4번째 공격마다 낙뢰가 적 3/5/7명에게 연쇄 (공격력의 {v}%)
-lin_green,성장(그린),Lineage,Green,-,2|4|6,Growth,2|4|7,Members,웨이브가 끝날 때마다 공격력이 영구히 +{v}% (최대 +300%). 오래 둘수록 강해짐
-lin_white,심판(화이트),Lineage,White,-,2|4|6,Focus,6|12|20,Members,같은 적을 연속으로 공격할수록 피해 +{v}% (최대 5중첩)
-lin_purple,저주(퍼플),Lineage,Purple,-,2|4,Curse,12|25,Members,맞은 적은 3초간 모든 아군에게 받는 피해 +{v}%
-lin_boundary,경계(인디고),Lineage,Boundary,-,2|3,Rewind,8|15,Members,{v}% 확률로 적을 경로 1.5칸 뒤로 되돌림 (보스 제외)
-lin_star,유성(별),Lineage,Star,-,2,Meteor,150,Team,6초마다 적이 가장 많은 곳에 유성 낙하 (필드 전체 공격력 합의 {v}%)
-lin_black,소멸(흑),Lineage,Black,-,2,Execute,12,Team,체력이 {v}% 이하인 일반 적은 맞는 순간 소멸
-# ===== 소속 (Tag) =====
-tag_magicalgirl,마법소녀,Tag,MagicalGirl,-,3|6|9,Transform,10|8|6,Members,{v}초마다 마법소녀 전원의 다음 공격이 반드시 스킬로 발동
-tag_darkconsort,다크 컨소트,Tag,DarkConsort,-,3|6|9,Darkness,8|15|25,Members,필드의 적 10마리마다 피해 +{v}%. 위기일수록 강해짐
-tag_class2a,2학년 A반,Tag,Class2A,-,3|5|8,Teamwork,6|10|16,Members,붙어 있는(8방향) 아군 1명마다 공격속도 +{v}%. 모여 배치할수록 강함
-tag_firstgen,1세대,Tag,FirstGen,-,2|4|6,BossDamagePercent,20|40|70,Team,베테랑의 지휘: 필드 전원 보스 피해 +{v}%
-tag_rookie,신참,Tag,Rookie,-,2|3,KillCoin,0.1|0.25,Team,적 처치당 코인 +{v} (소수는 누적되어 1코인씩 지급)
-# ===== 인연 (Bond) =====
-bond_tachibana,타치바나 가,Bond,-,tachibana_shiho|yuugure_yuu,2,BossDamagePercent,40,Members,이모와 조카: 보스 피해 +{v}%
-bond_childhood,소꿉친구,Bond,-,tachibana_shiho|kuroba_hibiki|tsukiura_ame|maehara_haruka,2|4,AttackSpeedPercent,8|20,Team,오래된 우정: 필드 전원 공격속도 +{v}%
-bond_yoshimura,요시무라 자매,Bond,-,yoshimura_shion|yoshimura_shoko,2,AttackPercent,30,Members,구하고 싶은 동생: 공격력 +{v}%
-bond_tree,함께 심은 나무,Bond,-,takemi_homura|morino_shun,2,VsDisabled,50,Team,덩굴과 불꽃: 기절·빙결된 적에게 필드 전원 피해 +{v}%
-bond_sworn,의자매의 복수,Bond,-,konishi_azami|uemura_rindo,2,Focus,15,Members,끝나지 않은 추격: 같은 적 연속 공격 피해 +{v}% (최대 5중첩)
-bond_three,세 친구,Bond,-,akagi_risa|yuugure_yuu|kurosaka_kaya,2|3,BossDamagePercent,20|50,Members,생사를 함께한 친구: 보스 피해 +{v}%
-bond_heart,하트의 계승,Bond,-,tachibana_shiho|hoshino_yui,2,Ramp,5,Members,선대와 후계자: 공격할 때마다 공격속도 +{v}% 누적 (최대 10중첩)
-bond_lapis,라피스의 계승,Bond,-,kuroba_hibiki|fujino_aya,2,Freeze,0.8,Members,선대와 후계자: 같은 적 4회 타격 시 {v}초 빙결
-bond_shadow,그림자의 계승,Bond,-,kujo_mizuho|kurose_akane,2,Curse,15,Members,선대와 후계자: 맞은 적이 받는 피해 +{v}%
-bond_normalfriend,평범한 친구,Bond,-,amamiya_riko|naruse_sakuya,2,SkillChancePercent,25,Members,곁을 지키는 친구: 스킬 확률 +{v}%
-bond_courage,구원의 한마디,Bond,-,amamiya_riko|tachibana_shiho,2,AttackSpeedPercent,25,Members,다시 일어설 용기: 공격속도 +{v}%
-bond_obsession,집착의 포탈,Bond,-,hazama_mayoi|amamiya_riko,2,SkillChancePercent,100,Members,집착: 스킬 확률 2배 (+{v}%)
-bond_split,분열의 기억,Bond,-,takemi_homura|suou_seika,2,Ignite,25,Members,갈라선 동료: 피해의 {v}%를 화상으로 (불이 번짐)
-bond_lost,잃어버린 동료들,Bond,-,kagamiya_ena|nishimiya_yume|yozaki_makoto,2|3,AttackPercent,15|35,Members,다시 만난 동료: 공격력 +{v}%
-bond_sapphire,사파이어 휘하,Bond,-,kurosaka_kaya|kagamiya_ena|yozaki_makoto,2|3,KillCoin,0.1|0.2,Team,정보와 자금: 적 처치당 코인 +{v}
-bond_secret,하루의 비밀,Bond,-,asahina_haru|maehara_haruka|kujo_mizuho|shirakawa_ruri,2|4,Darkness,6|15,Members,억제된 충동: 필드의 적 10마리마다 피해 +{v}%
-bond_loop,루프 너머,Bond,-,otowa_chloe|tachibana_shiho,2,Transform,8,Members,반복된 시간의 끝: {v}초마다 다음 공격이 반드시 스킬
-bond_accident,그날의 사고,Bond,-,kurose_akane|kanamori_ritsu,2,Teamwork,15,Members,다시 맡기는 신뢰: 붙어 있는 아군 1명마다 공격속도 +{v}%
-bond_lie,거짓된 동료,Bond,-,yoshimura_shoko|hateruma_shione,2,CritChance,30,Members,진실은 아직 모름: 치명타 확률 +{v}%
-bond_antidemon,마왕의 적,Bond,-,yuugure_yuu|tsukishiro_luci,2,BossDamagePercent,40,Members,마왕을 향한 적의: 보스 피해 +{v}%
+id,name,kind,key,members,condition,thresholds,effects,description,texts
+# 화폐전쟁·롤토체스 방식: 인원 단계마다 새 효과가 열림. 각 단계 effects는 "그 단계의 전체 효과".
+# effects 문법: M.=해당 캐릭터만 / T.=필드 전원 / G.=게임 전체(경제·적), 단계 구분 | , 효과 구분 ;
+# description에는 쉼표(,) 금지. texts는 단계별 설명(| 구분).
+# ===================== 계열 (Lineage) — 쿠모 아야노(Rainbow)는 모든 계열 +1 / 아야세 세이라(Opal)는 붙어 있는 아군의 계열로 공명 =====================
+lin_pink,하트(핑크),Lineage,Pink,-,-,2|4,M.Ramp=3|M.Ramp=6;T.Aspd=10,사랑의 힘은 쌓인다,핑크가 공격할 때마다 공속 +3% 누적 (10중첩)|누적 +6%로 증가 + 필드 전원 공속 +10%
+lin_blue,빙결(블루),Lineage,Blue,-,-,2|4|6,M.Freeze=0.6|M.Freeze=1;M.VsDisabled=30|M.Freeze=1.5;M.VsDisabled=60;T.Freeze=0.5,얼음은 멈추게 한다,블루가 같은 적을 4번 맞히면 0.6초 빙결|빙결 1초 + 얼어 있는 적에게 피해 +30%|빙결 1.5초 + 얼린 적 피해 +60% + 필드 전원도 4타 빙결
+lin_red,연소(레드),Lineage,Red,-,-,2|4|6,M.Ignite=15|M.Ignite=30;G.BurnSpread=1|M.Ignite=50;T.Ignite=15;G.BurnSpread=1,불은 번진다,레드의 피해 15%가 화상으로|화상 30% + 불타던 적이 죽으면 주변으로 번짐|화상 50% + 필드 전원도 화상 15%
+lin_yellow,낙뢰(옐로),Lineage,Yellow,-,-,2|4|6,M.Thunder=60;M.Chains=3|M.Thunder=90;M.Chains=5;M.Aspd=10|M.Thunder=130;M.Chains=8;M.Aspd=25,번개는 튄다,옐로의 4번째 공격마다 낙뢰가 3명에게 연쇄 (60%)|낙뢰 5명·90% + 공속 +10%|낙뢰 8명·130% + 공속 +25%
+lin_green,성장(그린),Lineage,Green,-,-,2|4|6,M.Growth=2|M.Growth=4;G.XpWave=1|M.Growth=6;T.Growth=2;G.XpWave=2,오래 둘수록 강해진다,그린은 웨이브가 끝날 때마다 공격력 영구 +2%|성장 +4% + 웨이브마다 경험치 +1|성장 +6% + 필드 전원도 +2%씩 성장 + 경험치 +2
+lin_white,심판(화이트),Lineage,White,-,-,2|4|6,M.Focus=6|M.Focus=12;M.Crit=15|M.Focus=20;M.Crit=30;M.CritDmg=60,한 놈만 판다,화이트가 같은 적을 연속 공격하면 중첩당 피해 +6% (5중첩)|중첩당 +12% + 치명타 15%|중첩당 +20% + 치명타 30% + 치명 피해 +60%
+lin_purple,저주(퍼플),Lineage,Purple,-,-,2|4,M.Curse=12|M.Curse=25;T.Curse=10,약해진 적을 노려라,퍼플에게 맞은 적은 3초간 받는 피해 +12%|저주 +25% + 필드 전원의 공격도 저주 +10%
+lin_boundary,경계(인디고),Lineage,Boundary,-,-,2|3,M.Rewind=8|M.Rewind=15;T.Rewind=4,길을 비튼다,경계가 8% 확률로 적을 1.5칸 뒤로|확률 15% + 필드 전원도 4% 확률로 되돌림
+lin_star,유성(별),Lineage,Star,-,-,2,G.Meteor=150,하늘에서 떨어진다,6초마다 적이 가장 많은 곳에 유성 (필드 공격력 합의 150%)
+lin_black,소멸(흑),Lineage,Black,-,-,2,G.Execute=12,모든 것을 지운다,체력 12% 이하 일반 적은 맞는 순간 소멸
+# ===================== 성향·소속 (Trait) =====================
+trait_outsider,아싸,Trait,Outsider,-,-,2|3|4|5,M.Lone=25|M.Lone=45|M.Lone=70;M.Crit=15|M.Lone=100;M.Crit=25;G.WaveGold=2,혼자가 편하다,붙어 있는 아군이 없는 아싸는 피해 +25%|혼자일 때 피해 +45%|혼자일 때 피해 +70% + 치명타 15%|혼자일 때 피해 +100% + 치명타 25% + 웨이브마다 2코인 (혼자 버는 돈)
+trait_moody,기분파,Trait,Moody,-,-,2|4|6,M.Mood=20|M.Mood=40|M.Mood=60;M.Skill=30,오늘 기분은?,웨이브마다 기분이 바뀜: 신남(공속)/화남(공격력)/침착(치명) +20%|기분 효과 +40%|기분 효과 +60% + 스킬 확률 +30%
+trait_artist,예술인,Trait,Artist,-,-,2|3|4,G.GiftEvery=3|G.GiftEvery=2;M.Skill=20|G.GiftEvery=1;M.Skill=40;M.Atk=15,작품을 선물한다,3웨이브마다 선물 상자 (코인·경험치·캐릭터 중 하나)|2웨이브마다 선물 + 예술인 스킬 확률 +20%|매 웨이브 선물 + 스킬 확률 +40% + 공격력 +15%
+trait_wealthy,재테크,Trait,Wealthy,-,-,2|3,G.InterestCap=2;G.WaveGold=1|G.InterestCap=5;G.WaveGold=3,돈이 돈을 번다,이자 최대치 +2 + 웨이브마다 1코인|이자 최대치 +5 + 웨이브마다 3코인
+trait_parttimer,알바생,Trait,PartTimer,-,-,2|3|4,G.KillCoin=0.1|G.KillCoin=0.2;G.FreeReroll=1|G.KillCoin=0.3;G.FreeReroll=2;M.Aspd=25,시급만큼 일한다,처치당 코인 +0.1|처치 코인 +0.2 + 웨이브마다 무료 새로고침 1회|처치 코인 +0.3 + 무료 새로고침 2회 + 알바생 공속 +25% (야근)
+trait_veteran,베테랑,Trait,Veteran,-,-,2|4|6,M.Boss=25|M.Boss=50;G.BossTime=10|M.Boss=80;T.Boss=25;G.BossTime=20,수많은 전장을 넘었다,베테랑의 보스 피해 +25%|보스 피해 +50% + 보스 제한시간 +10초|보스 피해 +80% + 필드 전원 보스 피해 +25% + 제한시간 +20초
+trait_leader,리더,Trait,Leader,-,-,2|3|4,T.Aspd=8|T.Aspd=12;T.Atk=8|T.Aspd=18;T.Atk=15;G.FieldSlot=1,모두를 이끈다,필드 전원 공속 +8%|전원 공속 +12% + 공격력 +8%|전원 공속 +18% + 공격력 +15% + 배치 수 +1
+trait_darkconsort,다크 컨소트,Trait,DarkConsort,-,-,3|5|7|9,M.Darkness=8|M.Darkness=15;M.Ignite=10|M.Darkness=25;M.Ignite=15;T.Darkness=8|M.Darkness=40;M.Ignite=20;T.Darkness=15;G.Execute=8,위기일수록 어둠이 짙어진다,필드의 적 10마리마다 다크 컨소트 피해 +8%|적 10마리당 +15% + 화상 10%|적 10마리당 +25% + 필드 전원도 +8%|적 10마리당 +40% + 전원 +15% + 체력 8% 이하 적 즉사
+trait_class2a,2학년 A반,Trait,Class2A,-,-,2|4|6,M.Teamwork=6|M.Teamwork=10;G.XpWave=1|M.Teamwork=16;G.XpWave=2;T.Teamwork=4,모이면 강하다,붙어 있는 아군 1명마다 2-A 공속 +6%|인접 1명당 +10% + 웨이브마다 경험치 +1 (담임 효과)|인접 1명당 +16% + 경험치 +2 + 필드 전원 인접 1명당 +4%
+trait_rookie,신참,Trait,Rookie,-,-,2|3,M.Growth=3;G.XpWave=2|M.Growth=6;G.XpWave=3;G.FreeReroll=1,배우는 속도가 빠르다,신참은 웨이브마다 공격력 영구 +3% + 경험치 +2|성장 +6% + 경험치 +3 + 무료 새로고침 1회
+trait_avenger,복수자,Trait,Avenger,-,-,2|3|4,M.Focus=10;M.Boss=20|M.Focus=15;M.Boss=35;M.CritDmg=30|M.Focus=25;M.Boss=60;M.CritDmg=60;G.Execute=10,끝까지 쫓는다,같은 적 연속 공격 중첩당 +10% + 보스 피해 +20%|중첩당 +15% + 보스 +35% + 치명 피해 +30%|중첩당 +25% + 보스 +60% + 치명 피해 +60% + 체력 10% 이하 적 즉사
+trait_berserker,광전사,Trait,Berserker,-,-,2|4|6,M.Frenzy=5|M.Frenzy=10;M.Atk=15|M.Frenzy=18;M.Atk=30;T.Frenzy=4,싸울수록 날뛴다,필드의 적 10마리마다 광전사 공속 +5%|적 10마리당 공속 +10% + 공격력 +15%|적 10마리당 +18% + 공격력 +30% + 필드 전원 적 10마리당 공속 +4%
+trait_support,서포터,Trait,Support,-,-,2|4|6,T.Atk=6|T.Atk=12;T.Skill=10|T.Atk=20;T.Skill=20;G.GiftEvery=4,뒤에서 받쳐 준다,필드 전원 공격력 +6%|전원 공격력 +12% + 스킬 확률 +10%|전원 공격력 +20% + 스킬 확률 +20% + 4웨이브마다 선물
+# ===================== 인연 (Link) — key=강해지는 캐릭터 / members=상대 / condition: Field(둘 다 필드) Adjacent(붙어 있음) SameZone(같은 구역) Apart(다른 구역) =====================
+link_mayoi_riko,집착의 포탈,Link,hazama_mayoi,amamiya_riko,Adjacent,1,M.Atk=80;M.Skill=100;M.Aspd=20,리코 옆이면 숨이 가빠진다,마요이가 리코와 붙어 있으면 공격력 +80% · 스킬 확률 2배 · 공속 +20%
+link_riko_sakuya,평범한 친구,Link,amamiya_riko,naruse_sakuya,Adjacent,1,M.Aspd=30;M.Crit=20,곁을 지키는 친구,리코가 사쿠야와 붙어 있으면 공속 +30% · 치명타 20%
+link_sakuya_riko,지키고 싶은 사람,Link,naruse_sakuya,amamiya_riko,Field,1,M.Atk=30;T.Skill=5,은퇴한 이유,사쿠야는 리코가 필드에 있으면 공격력 +30% · 필드 전원 스킬 확률 +5%
+link_shion_shoko,구하고 싶은 동생,Link,yoshimura_shion,yoshimura_shoko,Field,1,M.Atk=40;M.Focus=10,동생을 되찾을 때까지,시온은 쇼코가 필드에 있으면 공격력 +40% · 연속 공격 +10%
+link_shoko_shione,거짓된 동료,Link,yoshimura_shoko,hateruma_shione,Adjacent,1,M.Atk=40;M.Curse=15,속이는 쪽이 웃는다,쇼코가 시오네와 붙어 있으면 공격력 +40% · 저주 +15% (시오네는 아직 모름)
+link_homura_shun,함께 심은 나무 (호무라),Link,takemi_homura,morino_shun,Adjacent,1,M.VsDisabled=60;M.Ignite=20,덩굴에 묶인 적을 태운다,호무라가 슌과 붙어 있으면 묶이거나 언 적에게 피해 +60% · 화상 20%
+link_shun_homura,함께 심은 나무 (슌),Link,morino_shun,takemi_homura,Adjacent,1,M.Freeze=0.8,덩굴이 적을 묶는다,슌이 호무라와 붙어 있으면 같은 적 4회 타격 시 0.8초 묶음
+link_homura_seika,분열의 기억,Link,takemi_homura,suou_seika,Apart,1,M.Crit=25;M.CritDmg=40,갈라선 동료,호무라와 세이카가 다른 구역에 있으면 호무라 치명타 +25% · 치명 피해 +40%
+link_seika_homura,과보호의 끝,Link,suou_seika,takemi_homura,Apart,1,M.Atk=35,떨어져 있어도 신경 쓰인다,세이카가 호무라와 다른 구역에 있으면 공격력 +35%
+link_azami_rindo,의자매의 복수,Link,konishi_azami,uemura_rindo,Field,1,M.Atk=40;M.Focus=15,끝나지 않은 추격,아자미는 린도가 필드에 있으면 공격력 +40% · 연속 공격 +15%
+link_chloe_shiho,루프 너머,Link,otowa_chloe,tachibana_shiho,Field,1,M.Transform=6;M.Skill=30,반복된 시간의 끝,클로에는 시호가 필드에 있으면 6초마다 반드시 스킬 · 스킬 확률 +30%
+link_haruka_shiho,소꿉친구,Link,maehara_haruka,tachibana_shiho,Adjacent,1,M.Aspd=30;T.Aspd=5,유일한 비밀 친구,하루카가 시호와 붙어 있으면 공속 +30% · 필드 전원 공속 +5%
+link_yuu_shiho,타치바나 가,Link,yuugure_yuu,tachibana_shiho,Field,1,M.Boss=50,이모와 조카,유우는 시호가 필드에 있으면 보스 피해 +50%
+link_yui_shiho,하트의 계승,Link,hoshino_yui,tachibana_shiho,Adjacent,1,M.Ramp=6;M.Atk=20,선대와 후계자,유이가 시호와 붙어 있으면 공격할 때마다 공속 +6% 누적 · 공격력 +20%
+link_aya_hibiki,라피스의 계승,Link,fujino_aya,kuroba_hibiki,SameZone,1,M.Freeze=1;M.Atk=25,선대와 후계자,아야가 히비키와 같은 구역이면 4회 타격 빙결 1초 · 공격력 +25%
+link_akane_mizuho,그림자의 계승,Link,kurose_akane,kujo_mizuho,Field,1,M.Curse=20,선대와 후계자,아카네는 미즈호가 필드에 있으면 저주 +20%
+link_haru_mizuho,억제제,Link,asahina_haru,kujo_mizuho,Adjacent,1,M.Atk=50;M.Crit=15,미즈호가 약을 챙겨 준다,하루가 미즈호와 붙어 있으면 공격력 +50% · 치명타 15%
+link_akane_ritsu,다시 맡기는 신뢰,Link,kurose_akane,kanamori_ritsu,Adjacent,1,M.Atk=30;M.Skill=20,장비 조율,아카네가 리츠와 붙어 있으면 공격력 +30% · 스킬 확률 +20%
+link_ena_yume,잃어버린 동료,Link,kagamiya_ena,nishimiya_yume,Field,1,M.Atk=35;M.Ignite=15,다시 만난 동료,에나는 유메가 필드에 있으면 공격력 +35% · 화상 15%
+link_makoto_yume,그날의 연인,Link,yozaki_makoto,nishimiya_yume,Adjacent,1,M.Darkness=15,타락시킨 사람 곁에서,마코토가 유메와 붙어 있으면 적 10마리마다 피해 +15%
+link_kaya_risa,세 친구,Link,kurosaka_kaya,akagi_risa,Field,1,M.Boss=35;M.Atk=15,생사를 함께한 친구,카야는 리사가 필드에 있으면 보스 피해 +35% · 공격력 +15%
+link_luci_yuu,마왕의 적,Link,tsukishiro_luci,yuugure_yuu,Field,1,M.Boss=50,마왕을 향한 적의,루시는 유우가 필드에 있으면 보스 피해 +50%
+link_ame_shiho,히카리 금융,Link,tsukiura_ame,tachibana_shiho|kuroba_hibiki,Field,1,G.WaveGold=2;G.InterestCap=1,아끼는 아이들에게는 무이자,아메는 시호나 히비키가 필드에 있으면 웨이브마다 2코인 · 이자 최대치 +1
+link_mirai_class,담임 선생님,Link,hoshimi_mirai,hoshino_yui|kuroba_hibiki|tachibana_shiho|tsukiura_ame|tsukishiro_luci|kumo_ayano|fuyutsuki_arisa,SameZone,1,M.Atk=30;T.Aspd=5,우리 반 학생은 내가 지킨다,미라이가 2-A 학생과 같은 구역이면 공격력 +30% · 필드 전원 공속 +5%
+link_eri_shun,존경하는 선배,Link,morino_shun,ichinomiya_eri,Field,1,M.Growth=4,잘 키운다,슌은 에리가 필드에 있으면 웨이브마다 공격력 영구 +4%
+link_rinka_juniors,든든한 방패,Link,morimoto_rinka,hoshino_yui|ichinose_aoi|ishikawa_hiyori|adachi_yuki|fujisaki_rie,SameZone,1,M.Atk=30;T.Atk=5,후배 앞에서는 미친개,린카가 후배와 같은 구역이면 공격력 +30% · 필드 전원 공격력 +5%
+link_yuki_hiyori,떼어 놓을 수 없는 괴짜들,Link,adachi_yuki,ishikawa_hiyori|fujisaki_rie,SameZone,1,M.Aspd=25;M.Thunder=40;M.Chains=3,투덜대면서도 챙긴다,유키가 히요리나 리에와 같은 구역이면 공속 +25% · 4타마다 낙뢰

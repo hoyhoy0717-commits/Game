@@ -24,7 +24,7 @@ namespace MagicalGirlDefense.Core
         public DpsMeter Dps { get; } = new DpsMeter();
 
         public int Coins { get; set; }
-        public int Level { get; private set; } = 1;
+        public int Level { get; private set; } = 3;
         public int Xp { get; private set; }
         public int LastIncome { get; private set; }
         public bool GameOver { get; private set; }
@@ -38,7 +38,7 @@ namespace MagicalGirlDefense.Core
         public bool Paused { get; private set; }
         public int Speed { get; private set; } = 1;
 
-        public int FieldCapacity => Db.shop.Level(Level).fieldSlots;
+        public int FieldCapacity => Db.shop.Level(Level).fieldSlots + Synergy.Mods.fieldSlot;
         public bool IsMaxLevel => Level >= Db.shop.levels.Length;
         public int XpToNext => Db.shop.Level(Level).xpToNext;
 
@@ -78,6 +78,7 @@ namespace MagicalGirlDefense.Core
             Shop = new ShopSystem(this);
 
             Coins = Db.shop.startCoins;
+            Level = Mathf.Clamp(Db.shop.startLevel, 1, Db.shop.levels.Length);
             Shop.Refresh();
 
             SetupCamera();
@@ -185,7 +186,7 @@ namespace MagicalGirlDefense.Core
 
         public int WaveEndBonus()
         {
-            int bonus = Synergy.Mods.waveIncome;
+            int bonus = Synergy.Mods.waveGold;
             foreach (var u in Board.FieldUnits)
                 if (u.Data.skillType == SkillType.GoldBuff) bonus += Mathf.RoundToInt(u.Data.skillValue * u.Star);
             return bonus;
@@ -193,7 +194,53 @@ namespace MagicalGirlDefense.Core
 
         public void OnWaveStart(int wave)
         {
+            // 기분파: 웨이브마다 기분이 바뀜
+            if (Board.FieldUnits.Any(u => u.Data.HasTag("Moody")))
+            {
+                var before = Synergy.Mood;
+                Synergy.RollMood(Rng);
+                if (Synergy.Mood != before) Notify($"기분파: 오늘은 {Labels.Mood(Synergy.Mood)}!");
+            }
             foreach (var u in Board.FieldUnits) u.OnWaveStart();
+        }
+
+        // ---------- 알림 (HUD 토스트) ----------
+
+        public string Notice { get; private set; }
+        public int NoticeId { get; private set; }
+
+        public void Notify(string msg) { Notice = msg; NoticeId++; }
+
+        /// <summary>예술인·서포터: N웨이브마다 선물 (코인 / 경험치 / 무작위 캐릭터).</summary>
+        void Gift(int wave)
+        {
+            int every = Synergy.Mods.giftEvery;
+            if (every <= 0 || wave % every != 0) return;
+            switch (Rng.Next(3))
+            {
+                case 0:
+                    int coins = 3 + wave / 10;
+                    Coins += coins;
+                    Notify($"선물 도착! 코인 +{coins}");
+                    break;
+                case 1:
+                    AddXp(4);
+                    Notify("선물 도착! 경험치 +4");
+                    break;
+                default:
+                    var tier = Db.shop.RollTier(Mathf.Min(Level + 1, Db.shop.levels.Length), Rng);
+                    var pool = Db.ByTier(tier);
+                    while (pool.Count == 0 && tier > Tier.Common) pool = Db.ByTier(--tier);
+                    var d = pool.Count > 0 ? pool[Rng.Next(pool.Count)] : null;
+                    if (d != null && Board.CanAdd(d) && Board.AddNew(d))
+                        Notify($"선물 도착! {d.displayName}");
+                    else
+                    {
+                        Coins += 5;
+                        Notify("선물 도착! (대기석이 가득 차서 코인 +5)");
+                    }
+                    break;
+            }
         }
 
         // ---------- 처치 코인 ----------
@@ -226,9 +273,10 @@ namespace MagicalGirlDefense.Core
         public void OnWaveEnd(int wave)
         {
             foreach (var u in Board.FieldUnits) u.OnWaveEnd();   // 그린 성장
-            LastIncome = Db.shop.WaveIncome(Coins, WaveEndBonus());
+            LastIncome = Db.shop.WaveIncome(Coins, WaveEndBonus(), Synergy.Mods.interestCap);
             Coins += LastIncome;
-            AddXp(Db.shop.xpPerWave);
+            AddXp(Db.shop.xpPerWave + Synergy.Mods.xpWave);
+            Gift(wave);
             Shop.OnWaveEnd();
         }
 

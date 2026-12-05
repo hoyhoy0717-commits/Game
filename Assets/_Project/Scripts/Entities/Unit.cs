@@ -57,11 +57,25 @@ namespace MagicalGirlDefense.Entities
             _stackBonus = 0f;
         }
 
-        public float CurrentAttack(GameManager gm) =>
-            Data.AttackAt(Star) * (1f + Mods.attackPct + Growth + AuraAttackPct) + _stackBonus;
+        public float CurrentAttack(GameManager gm)
+        {
+            float mood = gm.Synergy.Mood == Mood.Angry ? Mods.moodPct : 0f;
+            return Data.AttackAt(Star) * (1f + Mods.attackPct + Growth + AuraAttackPct + mood) + _stackBonus;
+        }
 
-        public float AttackSpeed =>
-            Data.attackSpeed * (1f + Mods.attackSpeedPct + AuraSpeedPct + Mods.rampPct * RampStacks + Mods.teamworkPct * Mods.neighbors);
+        public float AttackSpeed(GameManager gm)
+        {
+            float mood = gm.Synergy.Mood == Mood.Excited ? Mods.moodPct : 0f;
+            float frenzy = Mods.frenzyPct * (gm.Waves.AliveCount / 10);
+            return Data.attackSpeed * (1f + Mods.attackSpeedPct + AuraSpeedPct + Mods.rampPct * RampStacks
+                                       + Mods.teamworkPct * Mods.neighbors + frenzy + mood);
+        }
+
+        public float CritChance(GameManager gm) =>
+            Mods.crit + (gm.Synergy.Mood == Mood.Calm ? Mods.moodPct : 0f);
+
+        /// <summary>치명타 배율: 기본 2배 + 치명 피해 증가.</summary>
+        public float CritMultiplier => 2f + Mods.critDmg;
 
         /// <summary>4번째 공격마다 true (옐로 낙뢰).</summary>
         public bool ThunderTurn => Mods.thunderPct > 0f && _attackCount % 4 == 0;
@@ -92,13 +106,13 @@ namespace MagicalGirlDefense.Entities
             var target = gm.Waves.FindTarget(transform.position, Data.range, gm.TargetMode);
             if (target == null) return;
 
-            _cooldown = 1f / Mathf.Max(0.1f, AttackSpeed);
+            _cooldown = 1f / Mathf.Max(0.1f, AttackSpeed(gm));
             _attackCount++;
             if (Mods.rampPct > 0f) RampStacks = Mathf.Min(10, RampStacks + 1);
 
             float dmg = CurrentAttack(gm);
-            bool crit = gm.Rng.NextDouble() < Mods.crit;
-            if (crit) dmg *= 2f;
+            bool crit = gm.Rng.NextDouble() < CritChance(gm);
+            if (crit) dmg *= CritMultiplier;
 
             bool force = TransformReady;
             if (force) _transformTimer = 0f;

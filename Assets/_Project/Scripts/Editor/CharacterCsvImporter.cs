@@ -65,7 +65,7 @@ namespace MagicalGirlDefense.EditorTools
             return list;
         }
 
-        // id,name,kind,key,members,thresholds,effect,values,scope,description
+        // id,name,kind,key,members,condition,thresholds,effects,description,texts
         [MenuItem("Tools/MagicalGirl/Import Synergies")]
         public static void ImportSynergiesMenu() => ImportSynergies();
 
@@ -84,19 +84,21 @@ namespace MagicalGirlDefense.EditorTools
                 s.displayName = c[1];
                 s.kind = E<SynergyKind>(c[2]);
                 s.lineage = s.kind == SynergyKind.Lineage ? E<Lineage>(c[3]) : Lineage.None;
-                s.tag = s.kind == SynergyKind.Tag ? c[3] : "";
+                s.tag = s.kind == SynergyKind.Trait ? c[3] : "";
+                s.ownerId = s.kind == SynergyKind.Link ? c[3] : "";
                 s.memberIds = Split(c[4]).ToList();
-                s.thresholds = Split(c[5]).Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
-                s.effect = E<SynergyEffect>(c[6]);
-                s.values = Split(c[7]).Select(F).ToArray();
-                s.scope = E<SynergyScope>(c[8]);
-                s.description = Rest(c, 9);
+                s.condition = c[5].Trim() == "-" ? LinkCondition.Field : E<LinkCondition>(c[5]);
+                s.thresholds = Split(c[6]).Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                s.tierEffects = c[7].Split('|').Select(x => x.Trim()).ToArray();
+                s.description = c[8];
+                s.tierTexts = Rest(c, 9).Split('|').Select(x => x.Trim()).ToArray();
+                foreach (var tier in s.tierEffects) SynergyData.Parse(tier, s.id);   // 오타 경고
                 s.icon = LoadArt($"Synergies/{s.id}.png")
-                         ?? (s.kind == SynergyKind.Bond ? LoadArt("Synergies/bond.png") : null)
+                         ?? (s.kind == SynergyKind.Link ? LoadArt("Synergies/bond.png") : null)
                          ?? s.icon;
 
-                if (s.values.Length != s.thresholds.Length)
-                    Debug.LogWarning($"Line {line}: {s.id} thresholds/values length mismatch");
+                if (s.tierEffects.Length != s.thresholds.Length || s.tierTexts.Length != s.thresholds.Length)
+                    Debug.LogWarning($"Line {line}: {s.id} 단계 수와 효과/설명 수가 달라요");
                 EditorUtility.SetDirty(s);
                 list.Add(s);
                 count++;

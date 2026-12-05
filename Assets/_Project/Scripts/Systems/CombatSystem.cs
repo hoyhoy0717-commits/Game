@@ -30,7 +30,8 @@ namespace MagicalGirlDefense.Systems
 
             // 공격 전체에 붙는 배율: 화이트 연속 공격, 다크 컨소트 어둠
             int focus = u.NextFocus(target);
-            dmg *= 1f + m.focusPct * focus + m.darknessPct * (Waves.AliveCount / 10);
+            float lone = m.lonePct > 0f && m.neighbors == 0 ? m.lonePct : 0f;   // 아싸
+            dmg *= 1f + m.focusPct * focus + m.darknessPct * (Waves.AliveCount / 10) + lone;
 
             float chance = d.skillChance * (1f + m.skillChancePct);
             bool skill = d.skillType != SkillType.None && (force || _gm.Rng.NextDouble() < chance);
@@ -38,7 +39,7 @@ namespace MagicalGirlDefense.Systems
             Vector2 at = target.Pos;
             Color c = LineageColors.Of(d);
 
-            if (u.ThunderTurn) Thunder(u, target, u.CurrentAttack(_gm) * m.thunderPct, m.thunderChains);
+            if (u.ThunderTurn) Thunder(u, target, u.CurrentAttack(_gm) * m.thunderPct, Mathf.Max(1, m.thunderChains));
 
             if (!skill)
             {
