@@ -33,6 +33,7 @@ namespace MagicalGirlDefense.Systems
             public Color color;
             public float age;
             public bool big;
+            public bool coin;
         }
 
         public const float TextLife = 0.8f;
@@ -118,6 +119,20 @@ namespace MagicalGirlDefense.Systems
                 color = c,
                 big = big,
             });
+        }
+
+        /// <summary>처치 코인 획득 "+1" (피해 숫자 설정과 무관하게 표시).</summary>
+        public void Coin(Vector2 at, int amount)
+        {
+            if (_texts.Count >= MaxTexts) _texts.RemoveAt(0);
+            _texts.Add(new FloatText
+            {
+                pos = at + new Vector2(0f, 0.35f),
+                text = $"+{amount}G",
+                color = new Color(1f, 0.78f, 0.2f),
+                coin = true,
+            });
+            if (Enabled) Spawn(Shape.Spark, at, at + Vector2.up * 0.4f, new Color(1f, 0.85f, 0.3f), 0.25f, 0.4f, 0.35f, spin: 120f);
         }
 
         // ---------- 기본 파티클 ----------

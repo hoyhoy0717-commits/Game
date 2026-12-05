@@ -7,16 +7,28 @@ using UnityEngine;
 
 namespace MagicalGirlDefense.Systems
 {
-    /// <summary>대기석 + 필드(6×3) + 자동 합성.</summary>
+    /// <summary>
+    /// 9×9 맵 = 3×3 배치 구역 4곳 + 그 사이의 길 (田 모양).
+    ///   x,y = 0,4,8 줄은 적이 다니는 길, 나머지 36칸이 배치 칸.
+    ///   대기석 + 자동 합성도 여기서 관리.
+    /// </summary>
     public class Board
     {
-        public const int Cols = 6, Rows = 4;
+        public const int Size = 9;
+        public const int Cols = Size, Rows = Size;
         public const float CellSize = 1.0f;
         public static readonly Vector2 FieldCenter = Vector2.zero;
 
-        /// <summary>적 경로: 배치 격자를 한 칸 바깥에서 둘러싸는 사각형 (칸 중심을 지남).</summary>
-        public static float PathHalfWidth => (Cols / 2f + 0.5f) * CellSize;
-        public static float PathHalfHeight => (Rows / 2f + 0.5f) * CellSize;
+        /// <summary>맵 중심에서 바깥 길 중심까지 거리 (4칸).</summary>
+        public static float PathHalfWidth => (Size - 1) / 2f * CellSize;
+        public static float PathHalfHeight => PathHalfWidth;
+
+        /// <summary>배치 가능한 칸인가 (길이 아닌 칸).</summary>
+        public static bool Placeable(int x, int y) =>
+            x >= 0 && x < Size && y >= 0 && y < Size && x % 4 != 0 && y % 4 != 0;
+
+        /// <summary>0~3: 왼쪽 위, 오른쪽 위, 왼쪽 아래, 오른쪽 아래 구역.</summary>
+        public static int ZoneOf(int x, int y) => (x > 4 ? 1 : 0) + (y < 4 ? 2 : 0);
 
         readonly GameManager _gm;
         public readonly Unit[] Bench;
@@ -37,7 +49,7 @@ namespace MagicalGirlDefense.Systems
             Vector2 local = (world - FieldCenter) / CellSize;
             x = Mathf.FloorToInt(local.x + Cols / 2f);
             y = Mathf.FloorToInt(local.y + Rows / 2f);
-            return x >= 0 && x < Cols && y >= 0 && y < Rows;
+            return Placeable(x, y);
         }
 
         public IEnumerable<Unit> FieldUnits
@@ -100,6 +112,7 @@ namespace MagicalGirlDefense.Systems
         /// <summary>필드 칸으로 이동. 칸에 다른 유닛이 있으면 자리 교환.</summary>
         public bool MoveToField(Unit u, int x, int y)
         {
+            if (!Placeable(x, y)) return false;
             var other = Field[x, y];
             if (other == u) return true;
             if (!u.OnField && other == null && FieldCount >= _gm.FieldCapacity) return false;

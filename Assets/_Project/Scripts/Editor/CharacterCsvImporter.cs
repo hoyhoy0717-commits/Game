@@ -65,14 +65,14 @@ namespace MagicalGirlDefense.EditorTools
             return list;
         }
 
-        // id,name,kind,key,members,thresholds,effect,values,description
+        // id,name,kind,key,members,thresholds,effect,values,scope,description
         [MenuItem("Tools/MagicalGirl/Import Synergies")]
         public static void ImportSynergiesMenu() => ImportSynergies();
 
         public static List<SynergyData> ImportSynergies()
         {
             var list = new List<SynergyData>();
-            var rows = ReadRows(SynCsv, 8);
+            var rows = ReadRows(SynCsv, 10);
             if (rows == null) return list;
             EnsureFolder("Synergies");
 
@@ -89,7 +89,8 @@ namespace MagicalGirlDefense.EditorTools
                 s.thresholds = Split(c[5]).Select(x => int.Parse(x, CultureInfo.InvariantCulture)).ToArray();
                 s.effect = E<SynergyEffect>(c[6]);
                 s.values = Split(c[7]).Select(F).ToArray();
-                s.description = Rest(c, 8);
+                s.scope = E<SynergyScope>(c[8]);
+                s.description = Rest(c, 9);
                 s.icon = LoadArt($"Synergies/{s.id}.png")
                          ?? (s.kind == SynergyKind.Bond ? LoadArt("Synergies/bond.png") : null)
                          ?? s.icon;
@@ -113,9 +114,18 @@ namespace MagicalGirlDefense.EditorTools
             var chars = ImportCharacters();
             var syns = ImportSynergies();
 
-            var wave = AssetDatabase.LoadAssetAtPath<WaveTable>(DataDir + "/WaveTable.asset")
-                       ?? WaveTableGenerator.GenerateTable();
+            // 웨이브표는 공식으로 만들기 때문에 매번 새로 생성 (수치 조정은 WaveTableGenerator에서)
+            var wave = WaveTableGenerator.GenerateTable();
             var shop = LoadOrCreate<ShopConfig>(DataDir + "/ShopConfig.asset");
+            if (shop.dataVersion < ShopConfig.CurrentVersion)
+            {
+                // 규칙이 바뀐 예전 상점 설정 → 새 기본값으로 교체
+                var fresh = ScriptableObject.CreateInstance<ShopConfig>();
+                EditorUtility.CopySerialized(fresh, shop);
+                UnityEngine.Object.DestroyImmediate(fresh);
+                EditorUtility.SetDirty(shop);
+                Debug.Log("ShopConfig를 새 기본값으로 갱신했어요 (배치 수, 처치 코인).");
+            }
 
             if (!AssetDatabase.IsValidFolder("Assets/_Project/Resources"))
                 AssetDatabase.CreateFolder("Assets/_Project", "Resources");

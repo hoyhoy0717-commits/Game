@@ -285,6 +285,8 @@ namespace MagicalGirlDefense.UI
             Theme.PanelBox(r2);
             float x = r2.x + 16;
             x = Stat(x, r2, "골드", _gm.Coins.ToString(), Theme.Coin);
+            // 처치 코인 진행 (작은 막대: 다 차면 +1)
+            Theme.Bar(new Rect(x - 60, r2.yMax - 14, 50, 6), _gm.KillCoinProgress, Theme.Coin, new Color(0.93f, 0.9f, 0.93f));
             x = Stat(x, r2, "배치", $"{_gm.Board.FieldCount}/{_gm.FieldCapacity}", Theme.Text);
             x = Stat(x, r2, "DPS", Theme.Num(_gm.Dps.Dps), Theme.Text);
             Stat(x, r2, "처치", w.Kills.ToString(), Theme.Text);
@@ -377,8 +379,8 @@ namespace MagicalGirlDefense.UI
         {
             bool on = a.level >= 0;
             Color c = SynergyColor(a.data);
-            string desc = $"{a.data.description} ({string.Join("/", a.data.values)})";
-            float descH = on ? Theme.Height(desc, r.width - 28, 16) + 6 : 0f;
+            string desc = a.data.Describe(a.level);
+            float descH = Theme.Height(desc, r.width - 28, 16) + 6;
             r.height = 70 + descH;
 
             Theme.PanelBox(r, on ? Theme.WithAlpha(Color.Lerp(c, Color.white, 0.7f), 0.95f) : new Color(1, 1, 1, 0.55f),
@@ -402,7 +404,7 @@ namespace MagicalGirlDefense.UI
                 cx += 44;
             }
 
-            if (on) Theme.Label(new Rect(r.x + 14, r.y + 66, r.width - 28, descH), desc, 16, Theme.Text, TextAnchor.UpperLeft, false, true);
+            Theme.Label(new Rect(r.x + 14, r.y + 66, r.width - 28, descH), desc, 16, on ? Theme.Text : Theme.SubText, TextAnchor.UpperLeft, false, true);
             return r.height;
         }
 
@@ -504,6 +506,7 @@ namespace MagicalGirlDefense.UI
                 float a = 1f - Mathf.Clamp01((t.age - Systems.FxSystem.TextLife * 0.6f) / (Systems.FxSystem.TextLife * 0.4f));
                 float pop = 1f + 0.4f * Mathf.Max(0f, 1f - t.age * 8f);
                 int size = Mathf.RoundToInt((t.big ? 26 : 19) * pop);
+                if (t.coin) size = Mathf.RoundToInt(22 * pop);
                 var r = new Rect(p.x - 80, p.y - 20, 160, 40);
                 Theme.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), t.text, size, Theme.WithAlpha(shadow, shadow.a * a), TextAnchor.MiddleCenter, true);
                 Theme.Label(r, t.text, size, Theme.WithAlpha(t.color, a), TextAnchor.MiddleCenter, true);
@@ -554,7 +557,7 @@ namespace MagicalGirlDefense.UI
 
             var u = _selected;
             var d = u.Data;
-            var mods = _gm.Synergy.Mods;
+            var mods = u.Mods;
             Color tier = LineageColors.OfTier(d.tier);
 
             // 일러스트
@@ -586,8 +589,8 @@ namespace MagicalGirlDefense.UI
 
             // 능력치
             float atk = u.CurrentAttack(_gm);
-            float spd = d.attackSpeed * (1f + mods.attackSpeedPct + u.AuraSpeedPct);
-            float range = d.range * (1f + mods.rangePct);
+            float spd = u.AttackSpeed;
+            float range = d.range;
             y = StatRow(x, y, w, "공격력", d.attack > 0 ? atk.ToString("0") : "-");
             y = StatRow(x, y, w, "공격 속도", d.attackSpeed > 0 ? spd.ToString("0.00") : "-");
             y = StatRow(x, y, w, "사거리", d.range > 0 ? range.ToString("0.0") : "-");
@@ -599,7 +602,13 @@ namespace MagicalGirlDefense.UI
             Theme.Round(skill, new Color(1f, 0.95f, 0.98f), 14);
             string chance = d.skillChance >= 1f ? "상시" : $"{d.skillChance * (1f + mods.skillChancePct):P0}";
             Theme.Label(new Rect(skill.x + 16, skill.y + 8, skill.width - 32, 30), $"스킬 · {Labels.Skill(d.skillType)}  <size=16><color=#9a8aa0>{chance}</color></size>", 20, Theme.Accent, TextAnchor.MiddleLeft, true);
-            Theme.Label(new Rect(skill.x + 16, skill.y + 42, skill.width - 32, 100), d.description, 18, Theme.Text, TextAnchor.UpperLeft, false, true);
+            Theme.Label(new Rect(skill.x + 16, skill.y + 42, skill.width - 32, 64), d.description, 18, Theme.Text, TextAnchor.UpperLeft, false, true);
+
+            // 이 유닛에 걸린 시너지 효과 + 그린 성장
+            var parts = u.OnField ? mods.Summary().ToList() : new System.Collections.Generic.List<string>();
+            if (u.Growth > 0f) parts.Insert(0, $"성장 +{u.Growth:P0}");
+            string synText = parts.Count > 0 ? "시너지: " + string.Join(" · ", parts) : (u.OnField ? "걸린 시너지 없음" : "필드에 배치하면 시너지 적용");
+            Theme.Label(new Rect(skill.x + 16, skill.yMax - 46, skill.width - 32, 42), synText, 15, Theme.Accent, TextAnchor.UpperLeft, true, true);
 
             // 판매
             int value = d.SellValue(u.Star);
@@ -968,16 +977,17 @@ namespace MagicalGirlDefense.UI
                         fieldIds.Contains(c.id) ? $"<b><color=#f06aa0>{GivenName(c)}</color></b>"
                         : ownedIds.Contains(c.id) ? $"<color=#4d3852>{GivenName(c)}</color>"
                         : $"<color=#b3a6b8>{GivenName(c)}</color>"));
-                    string head = $"<b>{syn.displayName}</b>  <size=16><color=#9a8aa0>{string.Join("/", syn.thresholds)} → {string.Join("/", syn.values)}</color></size>";
-                    float h = 34 + Theme.Height(names, w - 90, 18) + Theme.Height(syn.description, w - 90, 16) + 12;
+                    string head = $"<b>{syn.displayName}</b>  <size=16><color=#9a8aa0>{string.Join("/", syn.thresholds)}명</color></size>";
+                    string sdesc = syn.Describe(-1);
+                    float h = 34 + Theme.Height(names, w - 90, 18) + Theme.Height(sdesc, w - 90, 16) + 12;
 
                     var row = new Rect(0, y, w, h);
                     Theme.Round(row, new Color(1, 1, 1, 0.85f), 12);
                     DrawSynergyIcon(new Rect(14, y + 12, 44, 44), syn, SynergyColor(syn));
                     Theme.Label(new Rect(72, y + 4, w - 90, 30), head, 20, Theme.Text);
                     float ny = y + 34;
-                    float dh = Theme.Height(syn.description, w - 90, 16);
-                    Theme.Label(new Rect(72, ny, w - 90, dh), syn.description, 16, Theme.SubText, TextAnchor.UpperLeft, false, true);
+                    float dh = Theme.Height(sdesc, w - 90, 16);
+                    Theme.Label(new Rect(72, ny, w - 90, dh), sdesc, 16, Theme.SubText, TextAnchor.UpperLeft, false, true);
                     Theme.Label(new Rect(72, ny + dh + 2, w - 90, h), names, 18, Theme.Text, TextAnchor.UpperLeft, false, true);
                     y += h + 8;
                 }

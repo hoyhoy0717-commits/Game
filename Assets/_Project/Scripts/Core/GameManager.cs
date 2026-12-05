@@ -63,10 +63,7 @@ namespace MagicalGirlDefense.Core
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
             Rng = new System.Random();
-            float hw = Board.PathHalfWidth, hh = Board.PathHalfHeight;
-            Path = new PathLoop(
-                new Vector2(-hw, hh), new Vector2(hw, hh),
-                new Vector2(hw, -hh), new Vector2(-hw, -hh));
+            Path = new PathLoop(CloverPath(Board.PathHalfWidth));
 
             _unitRoot = new GameObject("Units").transform;
             _unitRoot.SetParent(transform, false);
@@ -89,6 +86,20 @@ namespace MagicalGirlDefense.Core
             gameObject.AddComponent<MagicalGirlDefense.UI.GameHud>();
         }
 
+        /// <summary>
+        /// 田 모양 길을 한 번에 도는 네잎 경로 (왼쪽 위 모서리에서 출발).
+        /// 바깥 테두리는 한 번씩, 가운데 십자 길은 두 번씩 지나며 같은 길에서는 항상 같은 방향.
+        /// 가운데에서 네 갈래로 교차 → 네 구역 모두 적이 두 면 이상을 지나감.
+        /// </summary>
+        static Vector2[] CloverPath(float h) => new[]
+        {
+            new Vector2(-h, h), new Vector2(-h, 0), new Vector2(0, 0),   // 왼쪽 위 → 가운데
+            new Vector2(0, h), new Vector2(h, h), new Vector2(h, 0), new Vector2(0, 0),     // 오른쪽 위 잎
+            new Vector2(0, -h), new Vector2(h, -h), new Vector2(h, 0), new Vector2(0, 0),   // 오른쪽 아래 잎
+            new Vector2(0, -h), new Vector2(-h, -h), new Vector2(-h, 0), new Vector2(0, 0), // 왼쪽 아래 잎
+            new Vector2(0, h),                                                              // → 출발점으로
+        };
+
         void Update()
         {
             if (GameOver) return;
@@ -97,6 +108,7 @@ namespace MagicalGirlDefense.Core
             Waves.Tick(dt);
             if (GameOver) return;
             foreach (var u in Board.FieldUnits.ToList()) u.Tick(dt, this);
+            Combat.Tick(dt);
             Fx.Tick(dt);
         }
 
@@ -179,8 +191,41 @@ namespace MagicalGirlDefense.Core
             return bonus;
         }
 
+        public void OnWaveStart(int wave)
+        {
+            foreach (var u in Board.FieldUnits) u.OnWaveStart();
+        }
+
+        // ---------- 처치 코인 ----------
+
+        /// <summary>처치 코인의 소수 부분 (1이 넘을 때마다 1코인 지급).</summary>
+        public float KillCoinProgress { get; private set; }
+        public float KillCoinRate => Db.shop.killCoin + Synergy.Mods.killCoin;
+
+        public void OnEnemyKilled(Enemy e)
+        {
+            // 레드: 불타던 적이 죽으면 주변으로 불이 번짐
+            if (Synergy.Mods.burnSpread && e.Burning)
+            {
+                foreach (var n in Waves.InRadius(e.Pos, 1.2f))
+                    if (n != e && n.Alive) n.ApplyBurn(e.BurnDps, 3f);
+                Fx.Burst(e.Pos, 0.6f, new Color(1f, 0.5f, 0.25f));
+            }
+
+            if (e.IsBoss) return;   // 보스는 OnBossKilled 보너스
+            KillCoinProgress += KillCoinRate;
+            if (KillCoinProgress >= 1f)
+            {
+                int coins = Mathf.FloorToInt(KillCoinProgress);
+                KillCoinProgress -= coins;
+                Coins += coins;
+                Fx.Coin(e.Pos, coins);
+            }
+        }
+
         public void OnWaveEnd(int wave)
         {
+            foreach (var u in Board.FieldUnits) u.OnWaveEnd();   // 그린 성장
             LastIncome = Db.shop.WaveIncome(Coins, WaveEndBonus());
             Coins += LastIncome;
             AddXp(Db.shop.xpPerWave);
@@ -255,7 +300,7 @@ namespace MagicalGirlDefense.Core
             var cam = Camera.main;
             if (cam == null || screenRect.width < 1f || screenRect.height < 1f) return;
 
-            const float margin = 0.55f, bannerSpace = 1.15f;
+            const float margin = 0.55f, bannerSpace = 1.15f;   // 위쪽은 보스 배너 자리
             float minX = -Board.PathHalfWidth - margin, maxX = Board.PathHalfWidth + margin;
             float minY = -Board.PathHalfHeight - margin, maxY = Board.PathHalfHeight + margin + bannerSpace;
             float worldW = maxX - minX, worldH = maxY - minY;
@@ -291,23 +336,36 @@ namespace MagicalGirlDefense.Core
             _backgroundMask = maskGo.AddComponent<SpriteMask>();
             _backgroundMask.sprite = SpriteFactory.Square; // 64px @ 64ppu = 1 unit → scale = 월드 크기
 
-            // 경로 칸 + 이동 방향 화살표
+            // 길 칸 + 이동 방향 화살표 (같은 칸을 여러 번 지나므로 칸·화살표는 한 번씩만)
             float cell = Board.CellSize;
+            var tiles = new System.Collections.Generic.HashSet<Vector2Int>();
+            var arrows = new System.Collections.Generic.HashSet<Vector2Int>();
             int steps = Mathf.RoundToInt(Path.Length / cell);
             for (int i = 0; i < steps; i++)
             {
-                float d = i * cell;
+                float d = i * cell + cell * 0.5f;               // 칸 사이 중간에 화살표
+                Vector2 tile = Path.Evaluate(i * cell);
+                var key = Vector2Int.RoundToInt(tile);
+                if (tiles.Add(key))
+                    MakeSprite(bg, SpriteFactory.RoundedSquare, tile, cell * 0.94f, new Color(1f, 0.85f, 0.93f, 0.45f), -10);
+
                 Vector2 p = Path.Evaluate(d);
                 Vector2 dir = (Path.Evaluate(d + 0.05f) - p).normalized;
-                MakeSprite(bg, SpriteFactory.RoundedSquare, p, cell * 0.94f, new Color(1f, 0.85f, 0.93f, 0.45f), -10);
-                var arrow = MakeSprite(bg, SpriteFactory.Triangle, p, cell * 0.28f, new Color(0.55f, 0.35f, 0.55f, 0.45f), -9);
+                if (!arrows.Add(Vector2Int.RoundToInt(p * 2f))) continue;
+                var arrow = MakeSprite(bg, SpriteFactory.Triangle, p, cell * 0.26f, new Color(0.55f, 0.35f, 0.55f, 0.45f), -9);
                 arrow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
             }
 
-            // 배치 칸
+            // 배치 칸 (3×3 구역 4곳, 구역마다 살짝 다른 색)
+            var zoneTint = new[]
+            {
+                new Color(1f, 0.92f, 0.97f, 0.5f), new Color(0.93f, 0.95f, 1f, 0.5f),
+                new Color(0.93f, 1f, 0.95f, 0.5f), new Color(1f, 0.97f, 0.9f, 0.5f),
+            };
             for (int x = 0; x < Board.Cols; x++)
             for (int y = 0; y < Board.Rows; y++)
-                MakeSprite(bg, SpriteFactory.RoundedSquare, Board.CellToWorld(x, y), cell * 0.94f, new Color(1f, 1f, 1f, 0.35f), -10);
+                if (Board.Placeable(x, y))
+                    MakeSprite(bg, SpriteFactory.RoundedSquare, Board.CellToWorld(x, y), cell * 0.94f, zoneTint[Board.ZoneOf(x, y)], -10);
         }
 
         static SpriteRenderer MakeSprite(Transform parent, Sprite sprite, Vector2 pos, float size, Color color, int order)

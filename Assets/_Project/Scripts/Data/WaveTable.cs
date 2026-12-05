@@ -15,7 +15,6 @@ namespace MagicalGirlDefense.Data
         public float hp;
         public float defense;
         public float moveSpeed;
-        public int goldPerKill;
         public float bossTimeLimit;   // 보스 웨이브만 사용
     }
 

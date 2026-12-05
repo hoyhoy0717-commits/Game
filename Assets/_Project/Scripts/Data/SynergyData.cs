@@ -22,6 +22,7 @@ namespace MagicalGirlDefense.Data
         public int[] thresholds = { 2 };
         public SynergyEffect effect;
         public float[] values = { 0f };      // thresholds와 같은 길이
+        public SynergyScope scope = SynergyScope.Members;
         [TextArea] public string description;
         public Sprite icon;
 
@@ -32,6 +33,19 @@ namespace MagicalGirlDefense.Data
             for (int i = 0; i < thresholds.Length; i++)
                 if (count >= thresholds[i]) level = i;
             return level;
+        }
+
+        /// <summary>설명의 {v}를 "a/b/c"로 바꾸고 현재 단계 값을 강조 (level -1이면 강조 없음).</summary>
+        public string Describe(int level)
+        {
+            var parts = new string[values.Length];
+            for (int i = 0; i < values.Length; i++)
+            {
+                string v = values[i].ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+                parts[i] = i == level ? $"<b><color=#e0508c>{v}</color></b>" : v;
+            }
+            string joined = string.Join("/", parts);
+            return description.Contains("{v}") ? description.Replace("{v}", joined) : $"{description} ({joined})";
         }
 
         public float ValueFor(int count)

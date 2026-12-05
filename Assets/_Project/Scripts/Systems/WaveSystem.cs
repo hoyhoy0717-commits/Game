@@ -73,11 +73,10 @@ namespace MagicalGirlDefense.Systems
                 }
             }
 
-            float globalSlow = _gm.Synergy.Mods.enemySlowPct;
             for (int i = Enemies.Count - 1; i >= 0; i--)
             {
                 if (i >= Enemies.Count) continue;
-                Enemies[i].Tick(dt, _gm.Path, this, globalSlow);
+                Enemies[i].Tick(dt, _gm.Path, this);
             }
 
             if (Boss != null && Boss.Alive)
@@ -102,6 +101,7 @@ namespace MagicalGirlDefense.Systems
             _current = _gm.Db.waveTable.Get(Wave);
             _toSpawn = _current.enemyCount;
             _spawnTimer = 0f;
+            _gm.OnWaveStart(Wave);
             PhaseTimer = Wave >= WaveTable.FinalWave ? float.PositiveInfinity : BattleDuration;
         }
 
@@ -132,6 +132,7 @@ namespace MagicalGirlDefense.Systems
         {
             if (!Enemies.Remove(e)) return;
             Kills++;
+            _gm.OnEnemyKilled(e);
             _pool.Release(e);
             if (e == Boss)
             {

@@ -53,8 +53,8 @@ namespace MagicalGirlDefense.EditorTools
                     spawnInterval = boss ? 0f : 0.5f,
                     hp = boss ? hp * bossMul : hp,
                     defense = Mathf.Floor(w / 5f) * 2f,
-                    moveSpeed = boss ? 0.8f : 1f + Mathf.Min(w, 60) * 0.005f,
-                    goldPerKill = boss ? 100 + w * 5 : 1 + w / 20,
+                    // 네잎 경로 한 바퀴 64칸 → 일반 적 약 40초에 한 바퀴
+                    moveSpeed = boss ? 1.1f : 1.5f + Mathf.Min(w, 60) * 0.006f,
                     bossTimeLimit = boss ? (w == 100 ? 120f : 60f) : 0f,
                 });
             }

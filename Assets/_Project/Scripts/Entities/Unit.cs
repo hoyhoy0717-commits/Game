@@ -1,5 +1,6 @@
 using MagicalGirlDefense.Core;
 using MagicalGirlDefense.Data;
+using MagicalGirlDefense.Systems;
 using UnityEngine;
 
 namespace MagicalGirlDefense.Entities
@@ -20,6 +21,18 @@ namespace MagicalGirlDefense.Entities
 
         /// <summary>이 유닛이 준 누적 피해 (정보창 표시).</summary>
         public double TotalDamage { get; set; }
+
+        /// <summary>이 유닛에 걸린 시너지 (SynergySystem이 배치 변경 때 계산).</summary>
+        public readonly UnitMods Mods = new UnitMods();
+
+        // ---- 시너지 진행 상태 ----
+        public int RampStacks { get; private set; }        // 핑크
+        public float Growth { get; private set; }          // 그린: 누적 영구 공격력 %
+        public int FocusStacks { get; private set; }       // 화이트
+        Enemy _focusTarget;
+        int _attackCount;                                  // 옐로: 4타마다 낙뢰
+        float _transformTimer;                             // 마법소녀
+        public bool TransformReady => Mods.transformEvery > 0f && _transformTimer >= Mods.transformEvery;
 
         float _cooldown;
         float _stackBonus;
@@ -45,26 +58,51 @@ namespace MagicalGirlDefense.Entities
         }
 
         public float CurrentAttack(GameManager gm) =>
-            Data.AttackAt(Star) * (1f + gm.Synergy.Mods.attackPct + AuraAttackPct) + _stackBonus;
+            Data.AttackAt(Star) * (1f + Mods.attackPct + Growth + AuraAttackPct) + _stackBonus;
+
+        public float AttackSpeed =>
+            Data.attackSpeed * (1f + Mods.attackSpeedPct + AuraSpeedPct + Mods.rampPct * RampStacks + Mods.teamworkPct * Mods.neighbors);
+
+        /// <summary>4번째 공격마다 true (옐로 낙뢰).</summary>
+        public bool ThunderTurn => Mods.thunderPct > 0f && _attackCount % 4 == 0;
+
+        /// <summary>같은 적을 연속 공격한 중첩 (화이트). 공격마다 호출.</summary>
+        public int NextFocus(Enemy target)
+        {
+            if (Mods.focusPct <= 0f) return 0;
+            FocusStacks = target == _focusTarget ? Mathf.Min(5, FocusStacks + 1) : 0;
+            _focusTarget = target;
+            return FocusStacks;
+        }
+
+        public void OnWaveStart() => RampStacks = 0;
+
+        public void OnWaveEnd()
+        {
+            if (Mods.growthPct > 0f) Growth = Mathf.Min(3f, Growth + Mods.growthPct);
+        }
 
         public void Tick(float dt, GameManager gm)
         {
             if (!OnField || Data.attack <= 0f || Data.attackSpeed <= 0f) return;
+            if (Mods.transformEvery > 0f) _transformTimer += dt;
             _cooldown -= dt;
             if (_cooldown > 0f) return;
 
-            var mods = gm.Synergy.Mods;
-            float range = Data.range * (1f + mods.rangePct);
-            var target = gm.Waves.FindTarget(transform.position, range, gm.TargetMode);
+            var target = gm.Waves.FindTarget(transform.position, Data.range, gm.TargetMode);
             if (target == null) return;
 
-            float speed = Data.attackSpeed * (1f + mods.attackSpeedPct + AuraSpeedPct);
-            _cooldown = 1f / Mathf.Max(0.1f, speed);
+            _cooldown = 1f / Mathf.Max(0.1f, AttackSpeed);
+            _attackCount++;
+            if (Mods.rampPct > 0f) RampStacks = Mathf.Min(10, RampStacks + 1);
 
             float dmg = CurrentAttack(gm);
-            bool crit = gm.Rng.NextDouble() < mods.crit;
+            bool crit = gm.Rng.NextDouble() < Mods.crit;
             if (crit) dmg *= 2f;
-            bool skill = gm.Combat.Attack(this, target, dmg, crit);
+
+            bool force = TransformReady;
+            if (force) _transformTimer = 0f;
+            bool skill = gm.Combat.Attack(this, target, dmg, crit, force);
             _view.Play(skill, target.Pos, _cooldown);
         }
 
