@@ -88,6 +88,33 @@ namespace MagicalGirlDefense.Systems
             if (AliveCount > WaveTable.EnemyLimit) _gm.Lose($"필드 몬스터가 {WaveTable.EnemyLimit}마리를 넘었어요");
         }
 
+        // ---------- 제작자 모드 ----------
+
+        /// <summary>필드의 적을 보상 없이 모두 제거.</summary>
+        public void DevClearEnemies()
+        {
+            foreach (var e in Enemies) _pool.Release(e);
+            Enemies.Clear();
+            Boss = null;
+            _toSpawn = 0;
+        }
+
+        /// <summary>적을 비우고 지정 웨이브 직전 준비 단계로 이동.</summary>
+        public void DevJumpTo(int wave)
+        {
+            DevClearEnemies();
+            Wave = Mathf.Clamp(wave, 1, WaveTable.FinalWave) - 1;
+            Phase = Phase.Prep;
+            PhaseTimer = 0.5f;
+        }
+
+        /// <summary>현재 전투를 바로 끝내고 다음 웨이브로 (남은 적은 그대로).</summary>
+        public void DevEndBattle()
+        {
+            if (Phase == Phase.Battle) { _toSpawn = 0; PhaseTimer = 0f; }
+            else PhaseTimer = 0f;
+        }
+
         /// <summary>준비시간 건너뛰기.</summary>
         public void SkipPrep()
         {

@@ -31,7 +31,7 @@ namespace MagicalGirlDefense.UI
         static readonly Rect ShopRect = new Rect(358, 732, 1260, 336);
         static readonly Rect OptionRect = new Rect(1630, 732, 274, 336);
 
-        enum Popup { None, Settings, Codex, ConfirmRestart }
+        enum Popup { None, Settings, Codex, ConfirmRestart, DevPin, Dev }
 
         GameManager _gm;
         float _s, _ox, _oy;   // 스케일, 화면 픽셀 오프셋(왼쪽 위 기준)
@@ -344,7 +344,11 @@ namespace MagicalGirlDefense.UI
             if (Theme.SoftButton(new Rect(bx, 16, 150, 60), $"배경  {_gm.BackgroundName(_gm.BackgroundIndex)} ▼"))
                 _gm.SetBackground(_gm.BackgroundIndex + 1);
             bx += 158;
-            if (Theme.SoftButton(new Rect(bx, 16, 90, 60), "기록")) Toast("기록은 준비 중이에요");
+            if (GameManager.DevMode)
+            {
+                if (Theme.Button(new Rect(bx, 16, 90, 60), "DEV", new Color(0.35f, 0.3f, 0.45f), Color.white, 20)) _popup = Popup.Dev;
+            }
+            else if (Theme.SoftButton(new Rect(bx, 16, 90, 60), "기록")) Toast("기록은 준비 중이에요");
             bx += 98;
             if (Theme.SoftButton(new Rect(bx, 16, 64, 60), _gm.Paused ? "▶" : "II", 22)) _gm.TogglePause();
             bx += 72;
@@ -940,6 +944,8 @@ namespace MagicalGirlDefense.UI
                 case Popup.Settings: DrawSettings(); break;
                 case Popup.Codex: DrawCodex(); break;
                 case Popup.ConfirmRestart: DrawConfirmRestart(); break;
+                case Popup.DevPin: DrawDevPin(); break;
+                case Popup.Dev: DrawDev(); break;
             }
 
             // 팝업 바깥을 누르면 닫기
@@ -973,6 +979,11 @@ namespace MagicalGirlDefense.UI
             y = SettingRow(x, y, w, "배속", $"{_gm.Speed}x", _gm.CycleSpeed);
             y = SettingRow(x, y, w, "공격 이펙트", _gm.Fx.Enabled ? "ON" : "OFF", () => _gm.Fx.Enabled = !_gm.Fx.Enabled);
             y = SettingRow(x, y, w, "피해 숫자", _gm.Fx.ShowDamage ? "ON" : "OFF", () => _gm.Fx.ShowDamage = !_gm.Fx.ShowDamage);
+            y = SettingRow(x, y, w, "제작자 모드", GameManager.DevMode ? "열기" : "잠김", () =>
+            {
+                _pin = "";
+                _popup = GameManager.DevMode ? Popup.Dev : Popup.DevPin;
+            });
 
             if (Theme.Button(new Rect(x, r.yMax - 84, w, 56), "처음부터 다시", new Color(1f, 0.92f, 0.94f), Theme.Accent, 22))
                 _popup = Popup.ConfirmRestart;
@@ -984,6 +995,143 @@ namespace MagicalGirlDefense.UI
             if (Theme.SoftButton(new Rect(x + w - 220, y + 4, 220, 46), value, 20)) onClick();
             return y + 64;
         }
+
+        // ---------- 제작자 모드 ----------
+
+        string _pin = "";
+        int _devStar = 1;
+        int _devWave = 1;
+
+        void DrawDevPin()
+        {
+            var r = Modal(520, 680, "제작자 모드");
+            Theme.Label(new Rect(r.x, r.y + 70, r.width, 30), "비밀번호 4자리", 18, Theme.SubText, TextAnchor.MiddleCenter);
+
+            // 입력 칸 (●)
+            for (int i = 0; i < 4; i++)
+            {
+                var box = new Rect(r.center.x - 150 + i * 78, r.y + 110, 66, 76);
+                Theme.Round(box, new Color(0.97f, 0.93f, 0.96f), 14);
+                Theme.Border(box, i == _pin.Length ? Theme.Accent : Theme.SlotBorder, 2f, 14);
+                if (i < _pin.Length) Theme.Label(box, "●", 30, Theme.Text, TextAnchor.MiddleCenter, true);
+            }
+
+            // 키보드 숫자 입력도 받음
+            var e = Event.current;
+            if (e.type == EventType.KeyDown)
+            {
+                if (e.keyCode >= KeyCode.Alpha0 && e.keyCode <= KeyCode.Alpha9) { PinKey((char)('0' + (e.keyCode - KeyCode.Alpha0))); e.Use(); }
+                else if (e.keyCode >= KeyCode.Keypad0 && e.keyCode <= KeyCode.Keypad9) { PinKey((char)('0' + (e.keyCode - KeyCode.Keypad0))); e.Use(); }
+                else if (e.keyCode == KeyCode.Backspace) { PinKey('<'); e.Use(); }
+            }
+
+            string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "←", "0", "C" };
+            for (int i = 0; i < keys.Length; i++)
+            {
+                var k = new Rect(r.center.x - 195 + (i % 3) * 134, r.y + 212 + (i / 3) * 104, 122, 92);
+                if (Theme.SoftButton(k, keys[i], 30))
+                    PinKey(keys[i] == "←" ? '<' : keys[i] == "C" ? 'C' : keys[i][0]);
+            }
+        }
+
+        void PinKey(char k)
+        {
+            if (k == 'C') _pin = "";
+            else if (k == '<') { if (_pin.Length > 0) _pin = _pin.Substring(0, _pin.Length - 1); }
+            else if (_pin.Length < 4) _pin += k;
+
+            if (_pin.Length < 4) return;
+            if (_gm.TryUnlockDev(_pin))
+            {
+                _popup = Popup.Dev;
+                _devWave = Mathf.Max(1, _gm.Waves.Wave);
+                Toast("제작자 모드 ON");
+            }
+            else Toast("비밀번호가 틀렸어요");
+            _pin = "";
+        }
+
+        void DrawDev()
+        {
+            var r = Modal(1440, 900, "제작자 모드 (테스트)");
+            float x = r.x + 30, y = r.y + 86, w = 420, half = (w - 10) / 2;
+
+            // 코인
+            if (Theme.SoftButton(new Rect(x, y, half, 56), "코인 +100", 20)) _gm.Coins += 100;
+            if (DevToggle(new Rect(x + half + 10, y, half, 56), "코인 무한", GameManager.DevInfiniteCoins))
+                GameManager.DevInfiniteCoins = !GameManager.DevInfiniteCoins;
+            y += 66;
+            // 레벨
+            if (Theme.SoftButton(new Rect(x, y, half, 56), $"레벨 +1  (Lv{_gm.Level})", 20)) _gm.DevLevelUp(false);
+            if (Theme.SoftButton(new Rect(x + half + 10, y, half, 56), "최대 레벨", 20)) _gm.DevLevelUp(true);
+            y += 66;
+            // 무적·배속
+            if (DevToggle(new Rect(x, y, half, 56), "무적 (패배 X)", GameManager.DevGodMode))
+                GameManager.DevGodMode = !GameManager.DevGodMode;
+            int[] speeds = { 1, 2, 3, 5, 10 };
+            int si = System.Array.IndexOf(speeds, _gm.Speed);
+            if (Theme.SoftButton(new Rect(x + half + 10, y, half, 56), $"배속 {_gm.Speed}x ▶", 20))
+                _gm.DevSetSpeed(speeds[(si + 1) % speeds.Length]);
+            y += 66;
+            // 적·웨이브
+            if (Theme.SoftButton(new Rect(x, y, half, 56), "적 모두 제거", 20)) { _gm.Waves.DevClearEnemies(); Toast("적을 모두 지웠어요"); }
+            if (Theme.SoftButton(new Rect(x + half + 10, y, half, 56), "다음 웨이브 ▶▶", 20)) _gm.Waves.DevEndBattle();
+            y += 80;
+
+            Theme.Label(new Rect(x, y, w, 30), $"웨이브 이동 (지금 {_gm.Waves.Wave})", 18, Theme.SubText, TextAnchor.MiddleLeft, true);
+            y += 34;
+            float bw = 70;
+            if (Theme.SoftButton(new Rect(x, y, bw, 56), "-10", 18)) _devWave -= 10;
+            if (Theme.SoftButton(new Rect(x + 76, y, bw, 56), "-1", 18)) _devWave -= 1;
+            _devWave = Mathf.Clamp(_devWave, 1, WaveTable.FinalWave);
+            var wv = new Rect(x + 152, y, 116, 56);
+            Theme.Round(wv, Color.white, 12);
+            Theme.Label(wv, _devWave.ToString(), 26, Theme.Text, TextAnchor.MiddleCenter, true);
+            if (Theme.SoftButton(new Rect(x + 274, y, bw, 56), "+1", 18)) _devWave += 1;
+            if (Theme.SoftButton(new Rect(x + 350, y, bw, 56), "+10", 18)) _devWave += 10;
+            _devWave = Mathf.Clamp(_devWave, 1, WaveTable.FinalWave);
+            y += 64;
+            if (Theme.AccentButton(new Rect(x, y, w, 56), $"{_devWave}웨이브로 이동", 20))
+            {
+                _gm.Waves.DevJumpTo(_devWave);
+                Toast($"{_devWave}웨이브부터 시작");
+            }
+            y += 76;
+
+            var wt = _gm.Db.waveTable.Get(_devWave);
+            Theme.Label(new Rect(x, y, w, 90),
+                $"{_devWave}웨이브: {(wt.isBoss ? "보스" : $"적 {wt.enemyCount}마리")}  체력 {Theme.Num(wt.hp)}  방어 {wt.defense:0}\n" +
+                $"필드 적 {_gm.Waves.AliveCount} / {WaveTable.EnemyLimit}   총 DPS {Theme.Num(_gm.Dps.Dps)}",
+                16, Theme.SubText, TextAnchor.UpperLeft, false, true);
+
+            // 캐릭터 지급
+            float gx = r.x + 490, gy = r.y + 86, gw = r.xMax - 30 - gx;
+            Theme.Label(new Rect(gx, gy, 260, 50), "캐릭터 지급 (대기석)", 20, Theme.Text, TextAnchor.MiddleLeft, true);
+            for (int s = 1; s <= CharacterData.MaxStar; s++)
+            {
+                var sb = new Rect(gx + gw - (CharacterData.MaxStar - s + 1) * 96, gy, 88, 50);
+                if (Theme.Button(sb, new string('★', s), s == _devStar ? Theme.Accent : Theme.AccentSoft, s == _devStar ? Color.white : Theme.Text, 18))
+                    _devStar = s;
+            }
+            gy += 62;
+            const int cols = 9;
+            float tw = (gw - (cols - 1) * 8) / cols, th = 104;
+            var chars = _gm.Db.characters.Where(c => c != null).ToList();
+            for (int i = 0; i < chars.Count; i++)
+            {
+                var d = chars[i];
+                var t = new Rect(gx + (i % cols) * (tw + 8), gy + (i / cols) * (th + 8), tw, th);
+                Theme.Round(t, Color.Lerp(LineageColors.Of(d), Color.white, 0.6f), 10);
+                if (d.CardArt != null) Theme.SpriteCover(new Rect(t.x + 3, t.y + 3, t.width - 6, t.height - 30), d.CardArt, 0.75f);
+                Theme.Border(t, LineageColors.OfTier(d.tier), 2.5f, 10);
+                Theme.Label(new Rect(t.x, t.yMax - 28, t.width, 26), GivenName(d), 14, Theme.Text, TextAnchor.MiddleCenter, true);
+                if (GUI.Button(t, GUIContent.none, GUIStyle.none))
+                    Toast(_gm.DevGiveUnit(d, _devStar) ? $"{GivenName(d)} {_devStar}★ 지급" : "대기석이 가득 찼어요");
+            }
+        }
+
+        static bool DevToggle(Rect r, string label, bool on) =>
+            Theme.Button(r, $"{label}  {(on ? "ON" : "OFF")}", on ? Theme.Accent : new Color(1f, 0.97f, 0.9f), on ? Color.white : Theme.Text, 20);
 
         void DrawConfirmRestart()
         {

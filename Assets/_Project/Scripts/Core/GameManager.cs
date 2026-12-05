@@ -101,8 +101,45 @@ namespace MagicalGirlDefense.Core
             new Vector2(0, h),                                                              // → 출발점으로
         };
 
+        // ---------- 제작자 모드 (테스트용) ----------
+
+        public const string DevPassword = "0717";
+        /// <summary>앱을 끌 때까지 유지 (재시작해도 켜져 있음).</summary>
+        public static bool DevMode { get; private set; }
+        public static bool DevGodMode { get; set; }        // 패배 안 함
+        public static bool DevInfiniteCoins { get; set; }  // 코인 999 유지
+
+        public bool TryUnlockDev(string pin)
+        {
+            if (pin != DevPassword) return false;
+            DevMode = true;
+            return true;
+        }
+
+        public void DevLevelUp(bool max)
+        {
+            if (!DevMode) return;
+            do { if (IsMaxLevel) break; Xp = 0; Level++; } while (max);
+            OnBoardChanged();
+        }
+
+        /// <summary>원하는 캐릭터를 원하는 성급으로 대기석에 추가.</summary>
+        public bool DevGiveUnit(CharacterData d, int star)
+        {
+            if (!DevMode) return false;
+            if (star <= 1) return Board.AddNew(d);
+            return Board.AddDirect(d, star);
+        }
+
+        public void DevSetSpeed(int speed)
+        {
+            Speed = Mathf.Clamp(speed, 1, 10);
+            ApplyTimeScale();
+        }
+
         void Update()
         {
+            if (DevMode && DevInfiniteCoins && Coins < 999) Coins = 999;
             if (GameOver) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
@@ -288,7 +325,11 @@ namespace MagicalGirlDefense.Core
             if (wave >= WaveTable.FinalWave) EndGame(true, "웨이브 100 클리어!");
         }
 
-        public void Lose(string reason) => EndGame(false, reason);
+        public void Lose(string reason)
+        {
+            if (DevMode && DevGodMode) return;   // 제작자 모드 무적
+            EndGame(false, reason);
+        }
 
         void EndGame(bool won, string text)
         {

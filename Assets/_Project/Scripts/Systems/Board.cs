@@ -70,6 +70,18 @@ namespace MagicalGirlDefense.Systems
         public bool CanAdd(CharacterData d) =>
             FreeBenchIndex() >= 0 || AllUnits.Count(u => u.Data == d && u.Star == 1) >= 2;
 
+        /// <summary>합성 없이 지정 성급으로 대기석에 바로 추가 (제작자 모드).</summary>
+        public bool AddDirect(CharacterData d, int star)
+        {
+            int i = FreeBenchIndex();
+            if (i < 0) return false;
+            var u = _gm.CreateUnit(d);
+            u.SetStar(star);
+            Attach(u, Location.AtBench(i));
+            _gm.OnBoardChanged();
+            return true;
+        }
+
         public bool AddNew(CharacterData d)
         {
             if (!CanAdd(d)) return false;
