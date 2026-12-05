@@ -75,9 +75,9 @@ namespace MagicalGirlDefense.Data
             },
             [Lineage.White] = new SkillSpec
             {
-                formName = "플래티넘 공명", description = "백은의 칼날: 근거리 강타 + 방어력 25% 감소 3초",
+                formName = "플래티넘 공명", description = "백은의 칼날: 근거리 강타 + 방어력 -6 (3초)",
                 color = Lineage.White, range = 1.8f, attackMul = 1.4f,
-                type = SkillType.ArmorBreak, chance = 0.3f, value = 0.25f, duration = 3f,
+                type = SkillType.ArmorBreak, chance = 0.3f, value = 6f, duration = 3f,
             },
             [Lineage.Purple] = new SkillSpec
             {
@@ -105,9 +105,9 @@ namespace MagicalGirlDefense.Data
             },
             [Lineage.Gray] = new SkillSpec
             {
-                formName = "헤마타이트 공명", description = "단련의 강철: 근거리 강타 + 방어력 25% 감소 3초",
+                formName = "헤마타이트 공명", description = "단련의 강철: 근거리 강타 + 방어력 -6 (3초)",
                 color = Lineage.Gray, range = 1.8f, attackMul = 1.4f,
-                type = SkillType.ArmorBreak, chance = 0.3f, value = 0.25f, duration = 3f,
+                type = SkillType.ArmorBreak, chance = 0.3f, value = 6f, duration = 3f,
             },
             [Lineage.Jasper] = new SkillSpec
             {
