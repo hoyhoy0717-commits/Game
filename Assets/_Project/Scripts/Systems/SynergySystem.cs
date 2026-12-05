@@ -130,8 +130,11 @@ namespace MagicalGirlDefense.Systems
                 var near = field.Where(o => o != u && Adjacent(o, u)).ToList();
                 u.Mods.neighbors = near.Count;
                 var set = new HashSet<Lineage>(u.Data.lineages);
-                if (u.Data.id == "ayase_seira")
+                if (u.Data.id == SeiraForms.Id)
+                {
                     foreach (var n in near) set.UnionWith(n.Data.lineages);
+                    u.SetForm(SeiraForms.Pick(near.Select(n => n.Data)));   // 공명 모습
+                }
                 lineages[u] = set;
             }
 

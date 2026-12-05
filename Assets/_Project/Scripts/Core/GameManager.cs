@@ -137,6 +137,7 @@ namespace MagicalGirlDefense.Core
             go.transform.SetParent(_unitRoot, false);
             var u = go.AddComponent<Unit>();
             u.Init(d, 1);
+            u.TargetMode = TargetMode;   // 새 유닛 기본값
             return u;
         }
 
@@ -151,15 +152,16 @@ namespace MagicalGirlDefense.Core
         public void OnBoardChanged()
         {
             var field = Board.FieldUnits.ToList();
+            foreach (var u in Board.AllUnits) if (!u.OnField) u.SetForm(Lineage.None);   // 대기석 세이라는 기본 모습
             Synergy.Recalculate(field);
 
             foreach (var u in field) { u.AuraAttackPct = 0f; u.AuraSpeedPct = 0f; }
             foreach (var buffer in field)
             {
-                var t = buffer.Data.skillType;
+                var t = buffer.Skill.type;
                 if (t != SkillType.AttackBuff && t != SkillType.AttackSpeedBuff) continue;
-                float value = buffer.Data.skillValue * (1f + 0.5f * (buffer.Star - 1));
-                float r2 = buffer.Data.skillRadius * buffer.Data.skillRadius;
+                float value = buffer.Skill.value * (1f + 0.5f * (buffer.Star - 1));
+                float r2 = buffer.Skill.radius * buffer.Skill.radius;
                 foreach (var other in field)
                 {
                     if (other == buffer) continue;

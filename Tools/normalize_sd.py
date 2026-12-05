@@ -20,7 +20,13 @@ MAX_W = 250
 
 
 def process(src, char_id):
-    rgba, mask = cut_background(np.array(Image.open(src).convert("RGB")))
+    im = Image.open(src)
+    if im.mode in ("RGBA", "LA", "P"):          # 이미 투명 배경이면 흰 배경에 얹어서 같은 방식으로 처리
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        bg.alpha_composite(im)
+        im = bg
+    rgba, mask = cut_background(np.array(im.convert("RGB")))
     # 작은 얼룩(워터마크·먼지) 제거: 가장 큰 덩어리 + 그 근처만 남김
     lab, n = ndimage.label(mask)
     if n > 1:

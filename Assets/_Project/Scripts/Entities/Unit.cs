@@ -34,6 +34,23 @@ namespace MagicalGirlDefense.Entities
         float _transformTimer;                             // 마법소녀
         public bool TransformReady => Mods.transformEvery > 0f && _transformTimer >= Mods.transformEvery;
 
+        /// <summary>실제 공격·스킬 수치 (세이라는 모습마다 바뀜).</summary>
+        public SkillSpec Skill { get; private set; }
+        public float Range => Skill.range;
+        /// <summary>세이라 모습 (None = 기본).</summary>
+        public Lineage Form { get; private set; }
+        /// <summary>이 유닛의 공격 대상 우선순위 (유닛마다 따로).</summary>
+        public TargetMode TargetMode { get; set; } = TargetMode.Boss;
+
+        public void SetForm(Lineage form)
+        {
+            if (Data.id != SeiraForms.Id) return;
+            if (form == Form && Skill != null) return;
+            Form = form;
+            Skill = SeiraForms.Get(form);
+            _view.SetForm(Data.FormSprite(form), form);
+        }
+
         float _cooldown;
         float _stackBonus;
         UnitView _view;
@@ -43,6 +60,7 @@ namespace MagicalGirlDefense.Entities
         public void Init(CharacterData data, int star)
         {
             Data = data;
+            Skill = data.id == SeiraForms.Id ? SeiraForms.Get(Lineage.None) : SkillSpec.From(data);
             var body = new GameObject("Body");
             body.transform.SetParent(transform, false);
             _view = body.AddComponent<UnitView>();
@@ -60,14 +78,14 @@ namespace MagicalGirlDefense.Entities
         public float CurrentAttack(GameManager gm)
         {
             float mood = gm.Synergy.Mood == Mood.Angry ? Mods.moodPct : 0f;
-            return Data.AttackAt(Star) * (1f + Mods.attackPct + Growth + AuraAttackPct + mood) + _stackBonus;
+            return Data.AttackAt(Star) * Skill.attackMul * (1f + Mods.attackPct + Growth + AuraAttackPct + mood) + _stackBonus;
         }
 
         public float AttackSpeed(GameManager gm)
         {
             float mood = gm.Synergy.Mood == Mood.Excited ? Mods.moodPct : 0f;
             float frenzy = Mods.frenzyPct * (gm.Waves.AliveCount / 10);
-            return Data.attackSpeed * (1f + Mods.attackSpeedPct + AuraSpeedPct + Mods.rampPct * RampStacks
+            return Data.attackSpeed * Skill.speedMul * (1f + Mods.attackSpeedPct + AuraSpeedPct + Mods.rampPct * RampStacks
                                        + Mods.teamworkPct * Mods.neighbors + frenzy + mood);
         }
 
@@ -103,7 +121,7 @@ namespace MagicalGirlDefense.Entities
             _cooldown -= dt;
             if (_cooldown > 0f) return;
 
-            var target = gm.Waves.FindTarget(transform.position, Data.range, gm.TargetMode);
+            var target = gm.Waves.FindTarget(transform.position, Range, TargetMode);
             if (target == null) return;
 
             _cooldown = 1f / Mathf.Max(0.1f, AttackSpeed(gm));
@@ -122,9 +140,9 @@ namespace MagicalGirlDefense.Entities
 
         public void OnKill()
         {
-            if (Data.skillType != SkillType.StackOnKill) return;
+            if (Skill.type != SkillType.StackOnKill) return;
             float cap = Data.AttackAt(Star) * 4f;
-            _stackBonus = Mathf.Min(cap, _stackBonus + Data.attack * Data.skillValue);
+            _stackBonus = Mathf.Min(cap, _stackBonus + Data.attack * Skill.value);
         }
     }
 

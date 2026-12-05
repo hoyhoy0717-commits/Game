@@ -79,6 +79,22 @@ namespace MagicalGirlDefense.Entities
             _aura.transform.localScale = new Vector3(1.3f, 0.55f, 1f);
         }
 
+        /// <summary>모습 변경 (세이라 공명). sprite가 null이면 기본 그림, color는 오라·원 색.</summary>
+        public void SetForm(Sprite sprite, Lineage color)
+        {
+            _formColor = color;
+            if (_sheet) return;
+            var s = sprite != null ? sprite : _data.sprite;
+            if (s == null || s == _still) return;
+            _still = s;
+            _hasArt = true;
+            _sr.sprite = s;
+            _sr.color = Color.white;
+            SetStar(_star);
+        }
+
+        Lineage _formColor = Lineage.None;
+
         /// <summary>공격 또는 스킬 동작 시작. interval: 다음 공격까지 시간 (빠른 유닛은 동작도 빠르게).</summary>
         public void Play(bool skill, Vector2 targetPos, float interval)
         {
@@ -106,7 +122,7 @@ namespace MagicalGirlDefense.Entities
 
             if (_aura.enabled)
             {
-                var c = LineageColors.Of(_data);
+                var c = _formColor != Lineage.None ? LineageColors.Of(_formColor) : LineageColors.Of(_data);
                 c.a = 0.45f + 0.2f * Mathf.Sin((_t + _phase) * 3f);
                 _aura.color = c;
             }

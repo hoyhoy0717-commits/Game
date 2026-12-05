@@ -21,6 +21,14 @@ namespace MagicalGirlDefense.Data
         public Sprite portrait;   // {id}_card.png  카드 일러스트
         public Sprite sprite;     // {id}_sd.png    SD 한 장 (코드 모션)
         public Sprite sheet;      // {id}_sheet.png 4열×3줄 모션 시트 (있으면 우선)
+        [Tooltip("모습이 바뀌는 캐릭터(세이라)용: 계열 enum 순서대로 {id}_{계열}_sd.png")]
+        public Sprite[] formSprites;
+
+        public Sprite FormSprite(Lineage l)
+        {
+            int i = (int)l;
+            return formSprites != null && i > 0 && i < formSprites.Length && formSprites[i] != null ? formSprites[i] : null;
+        }
 
         [System.NonSerialized] Sprite[] _frames;
 

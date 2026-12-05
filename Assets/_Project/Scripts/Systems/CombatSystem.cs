@@ -25,7 +25,7 @@ namespace MagicalGirlDefense.Systems
         /// </summary>
         public bool Attack(Unit u, Enemy target, float dmg, bool crit = false, bool force = false)
         {
-            var d = u.Data;
+            var d = u.Skill;
             var m = u.Mods;
 
             // 공격 전체에 붙는 배율: 화이트 연속 공격, 다크 컨소트 어둠
@@ -33,11 +33,11 @@ namespace MagicalGirlDefense.Systems
             float lone = m.lonePct > 0f && m.neighbors == 0 ? m.lonePct : 0f;   // 아싸
             dmg *= 1f + m.focusPct * focus + m.darknessPct * (Waves.AliveCount / 10) + lone;
 
-            float chance = d.skillChance * (1f + m.skillChancePct);
-            bool skill = d.skillType != SkillType.None && (force || _gm.Rng.NextDouble() < chance);
+            float chance = d.chance * (1f + m.skillChancePct);
+            bool skill = d.type != SkillType.None && d.chance > 0f && (force || _gm.Rng.NextDouble() < chance);
             Vector2 from = (Vector2)u.transform.position + Vector2.up * 0.15f;
             Vector2 at = target.Pos;
-            Color c = LineageColors.Of(d);
+            Color c = d.color != Lineage.None ? LineageColors.Of(d.color) : LineageColors.Of(u.Data);
 
             if (u.ThunderTurn) Thunder(u, target, u.CurrentAttack(_gm) * m.thunderPct, Mathf.Max(1, m.thunderChains));
 
@@ -51,13 +51,13 @@ namespace MagicalGirlDefense.Systems
 
             // 스킬: 시전자 발밑 마법진 + 타입별 이펙트 (변신이면 더 크게)
             Fx.MagicCircle((Vector2)u.transform.position + Vector2.down * 0.3f, force ? 1.6f : 1.1f, force ? Color.Lerp(c, Color.white, 0.4f) : c, 0.7f);
-            float r = d.skillRadius;
+            float r = d.radius;
             float total = 0f;
-            switch (d.skillType)
+            switch (d.type)
             {
                 case SkillType.Projectile:
                     Fx.Shot(from, at, c, 0.45f, true);
-                    total = Hit(u, target, dmg * d.skillValue);
+                    total = Hit(u, target, dmg * d.value);
                     break;
 
                 case SkillType.Pierce:
@@ -65,7 +65,7 @@ namespace MagicalGirlDefense.Systems
                     var list = Waves.Nearest(target.Pos, 3, 1.5f);
                     Vector2 end = at + (at - from).normalized * 1.2f;
                     Fx.Beam(from, end, c, 0.2f);
-                    foreach (var e in list) { Fx.Hit(e.Pos, c, 0.5f); total += Hit(u, e, dmg * d.skillValue); }
+                    foreach (var e in list) { Fx.Hit(e.Pos, c, 0.5f); total += Hit(u, e, dmg * d.value); }
                     break;
                 }
 
@@ -74,13 +74,13 @@ namespace MagicalGirlDefense.Systems
                     float rad = Mathf.Max(0.5f, r);
                     float delay = Fx.Shot(from, at, c, 0.35f, true);
                     Fx.Burst(at, rad, c, delay);
-                    foreach (var e in Waves.InRadius(target.Pos, rad)) total += Hit(u, e, dmg * d.skillValue);
+                    foreach (var e in Waves.InRadius(target.Pos, rad)) total += Hit(u, e, dmg * d.value);
                     break;
                 }
 
                 case SkillType.Chain:
                 {
-                    float mul = d.skillValue;
+                    float mul = d.value;
                     Vector2 prev = from;
                     foreach (var e in Waves.Nearest(target.Pos, 4, 2.5f))
                     {
@@ -95,12 +95,12 @@ namespace MagicalGirlDefense.Systems
 
                 case SkillType.Field:
                 {
-                    float dur = Mathf.Max(0.5f, d.skillDuration);
+                    float dur = Mathf.Max(0.5f, d.duration);
                     float rad = Mathf.Max(0.5f, r);
                     Fx.MagicCircle(at, rad * 2f, c, dur, 0.55f);
                     total = Hit(u, target, dmg);
                     foreach (var e in Waves.InRadius(target.Pos, rad))
-                        e.ApplyBurn(dmg * d.skillValue / dur, dur);
+                        e.ApplyBurn(dmg * d.value / dur, dur);
                     break;
                 }
 
@@ -110,17 +110,17 @@ namespace MagicalGirlDefense.Systems
                     Fx.Shot(from, at, c, 0.3f);
                     Fx.Burst(at, Mathf.Max(0.4f, r), ice);
                     total = Hit(u, target, dmg);
-                    foreach (var e in Targets(target, r)) e.ApplySlow(d.skillValue, d.skillDuration);
+                    foreach (var e in Targets(target, r)) e.ApplySlow(d.value, d.duration);
                     break;
                 }
 
                 case SkillType.Stun:
                 {
                     Fx.Shot(from, at, c, 0.3f, true);
-                    total = Hit(u, target, dmg * (d.skillValue > 0f ? d.skillValue : 1f));
+                    total = Hit(u, target, dmg * (d.value > 0f ? d.value : 1f));
                     foreach (var e in Targets(target, r))
                     {
-                        e.ApplyStun(d.skillDuration);
+                        e.ApplyStun(d.duration);
                         Fx.Hit(e.Pos + Vector2.up * 0.35f, new Color(1f, 0.9f, 0.3f), 0.35f, 0.1f);
                     }
                     break;
@@ -132,7 +132,7 @@ namespace MagicalGirlDefense.Systems
                     total = Hit(u, target, dmg);
                     foreach (var e in Targets(target, r))
                     {
-                        e.ApplyArmorBreak(d.skillValue, d.skillDuration);
+                        e.ApplyArmorBreak(d.value, d.duration);
                         Fx.Burst(e.Pos, 0.25f, new Color(0.7f, 0.4f, 0.95f), 0.1f);
                     }
                     break;
@@ -142,7 +142,7 @@ namespace MagicalGirlDefense.Systems
                     Fx.Beam(from, at, c, 0.12f);
                     Fx.Burst(at, 0.4f, c);
                     total = Hit(u, target, dmg);
-                    target.Rewind(d.skillValue);
+                    target.Rewind(d.value);
                     break;
 
                 case SkillType.Execute:
@@ -151,7 +151,7 @@ namespace MagicalGirlDefense.Systems
                 case SkillType.AttackSpeedBuff:
                 case SkillType.GoldBuff:
                     // 효과는 상시/처치 시 처리 — 버퍼는 자기 주변 파동
-                    if (d.role == Role.Buffer) Fx.Burst(u.transform.position, 1.2f, c);
+                    if (u.Data.role == Role.Buffer || d.type == SkillType.AttackBuff || d.type == SkillType.AttackSpeedBuff) Fx.Burst(u.transform.position, 1.2f, c);
                     Fx.Shot(from, at, c, 0.3f, true);
                     total = Hit(u, target, dmg);
                     break;
@@ -256,7 +256,7 @@ namespace MagicalGirlDefense.Systems
             if (!killed && !e.IsBoss)
             {
                 float th = Mods.executeThreshold;
-                if (u.Data.skillType == SkillType.Execute) th = Mathf.Max(th, u.Data.skillValue);
+                if (u.Skill.type == SkillType.Execute) th = Mathf.Max(th, u.Skill.value);
                 if (th > 0f && e.Hp <= e.MaxHp * th)
                 {
                     Fx.Burst(e.Pos, 0.3f, new Color(0.25f, 0.2f, 0.3f));

@@ -51,10 +51,44 @@ namespace MagicalGirlDefense.UI
         float _synScroll, _synContentH;
         float _codexScroll, _codexContentH;
 
+        SpriteRenderer _rangeFill, _rangeRing;
+
         void Awake()
         {
             _gm = GetComponent<GameManager>();
             Theme.Font = _gm.Db.font;
+
+            // 선택한 유닛의 사거리 표시 (필드 위 반투명 원 + 테두리)
+            _rangeFill = MakeWorldSprite("RangeFill", SpriteFactory.Circle, 3);
+            _rangeRing = MakeWorldSprite("RangeRing", SpriteFactory.Ring, 4);
+        }
+
+        SpriteRenderer MakeWorldSprite(string name, Sprite sprite, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(transform, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            sr.enabled = false;
+            return sr;
+        }
+
+        void UpdateRangeIndicator()
+        {
+            var u = _selected;
+            bool show = u != null && u.OnField && u.Data.attack > 0f && u.Range > 0f && !_gm.GameOver;
+            _rangeFill.enabled = _rangeRing.enabled = show;
+            if (!show) return;
+            Color c = u.Skill.color != Lineage.None ? LineageColors.Of(u.Skill.color) : LineageColors.Of(u.Data);
+            Vector3 pos = u.transform.position;
+            float d = u.Range * 2f;
+            _rangeFill.transform.position = pos;
+            _rangeFill.transform.localScale = Vector3.one * d;
+            _rangeFill.color = new Color(c.r, c.g, c.b, 0.16f);
+            _rangeRing.transform.position = pos;
+            _rangeRing.transform.localScale = Vector3.one * d * (32f / 27f);   // Ring 그림의 고리는 반지름 27/32 위치
+            _rangeRing.color = new Color(c.r, c.g, c.b, 0.85f);
         }
 
         void Toast(string msg)
@@ -71,6 +105,8 @@ namespace MagicalGirlDefense.UI
         {
             if (_gm == null || !_gm.enabled) return;
             if (_gm.NoticeId != _noticeSeen) { _noticeSeen = _gm.NoticeId; Toast(_gm.Notice); }
+            if (_selected == null) _selected = null;   // 판매·합성으로 파괴된 유닛 (Unity 가짜 null 정리)
+            UpdateRangeIndicator();
             Rect sa = Screen.safeArea;
             _s = Mathf.Min(sa.width / RefW, sa.height / RefH);
             _ox = sa.x + (sa.width - RefW * _s) / 2f;
@@ -596,25 +632,37 @@ namespace MagicalGirlDefense.UI
             // 능력치
             float atk = u.CurrentAttack(_gm);
             float spd = u.AttackSpeed(_gm);
-            float range = d.range;
+            var sk = u.Skill;
+            float range = u.Range;
             y = StatRow(x, y, w, "공격력", d.attack > 0 ? atk.ToString("0") : "-");
             y = StatRow(x, y, w, "공격 속도", d.attackSpeed > 0 ? spd.ToString("0.00") : "-");
-            y = StatRow(x, y, w, "사거리", d.range > 0 ? range.ToString("0.0") : "-");
+            y = StatRow(x, y, w, "사거리", range > 0 ? range.ToString("0.0") : "-");
             y = StatRow(x, y, w, "DPS", d.attack > 0 ? Theme.Num(atk * spd) : "-");
             y = StatRow(x, y, w, "누적 피해", Theme.Num(u.TotalDamage));
 
             // 스킬
             var skill = new Rect(r.x + 20, card.yMax + 16, r.width - 40, 150);
             Theme.Round(skill, new Color(1f, 0.95f, 0.98f), 14);
-            string chance = d.skillChance >= 1f ? "상시" : $"{d.skillChance * (1f + mods.skillChancePct):P0}";
-            Theme.Label(new Rect(skill.x + 16, skill.y + 8, skill.width - 32, 30), $"스킬 · {Labels.Skill(d.skillType)}  <size=16><color=#9a8aa0>{chance}</color></size>", 20, Theme.Accent, TextAnchor.MiddleLeft, true);
-            Theme.Label(new Rect(skill.x + 16, skill.y + 42, skill.width - 32, 64), d.description, 18, Theme.Text, TextAnchor.UpperLeft, false, true);
+            bool passive = sk.chance <= 0f || sk.type == SkillType.AttackBuff || sk.type == SkillType.AttackSpeedBuff
+                           || sk.type == SkillType.GoldBuff || sk.type == SkillType.Execute;
+            string chance = passive ? "상시" : sk.chance >= 1f ? "매 공격" : $"{sk.chance * (1f + mods.skillChancePct):P0}";
+            string form = sk.formName != null ? $"{sk.formName} · " : "";
+            Theme.Label(new Rect(skill.x + 16, skill.y + 8, skill.width - 32, 30), $"{form}스킬 · {Labels.Skill(sk.type)}  <size=16><color=#9a8aa0>{chance}</color></size>", 20, Theme.Accent, TextAnchor.MiddleLeft, true);
+            string desc = sk.formName != null ? sk.description + (u.Form == Lineage.None ? "\n(붙어 있는 아군 계열에 공명해 모습이 바뀜)" : "") : d.description;
+            Theme.Label(new Rect(skill.x + 16, skill.y + 42, skill.width - 32, 64), desc, 18, Theme.Text, TextAnchor.UpperLeft, false, true);
 
             // 이 유닛에 걸린 시너지 효과 + 그린 성장
             var parts = u.OnField ? mods.Summary(_gm.Synergy.Mood).ToList() : new System.Collections.Generic.List<string>();
             if (u.Growth > 0f) parts.Insert(0, $"성장 +{u.Growth:P0}");
             string synText = parts.Count > 0 ? "시너지: " + string.Join(" · ", parts) : (u.OnField ? "걸린 시너지 없음" : "필드에 배치하면 시너지 적용");
             Theme.Label(new Rect(skill.x + 16, skill.yMax - 46, skill.width - 32, 42), synText, 15, Theme.Accent, TextAnchor.UpperLeft, true, true);
+
+            // 타겟 (유닛마다 따로)
+            if (d.attack > 0f && Theme.SoftButton(new Rect(r.x + 20, r.yMax - 76, 300, 58), "타겟: " + TargetName(u.TargetMode) + "  ▼", 19))
+            {
+                u.TargetMode = (TargetMode)(((int)u.TargetMode + 1) % 4);
+                _gm.TargetMode = u.TargetMode;   // 다음에 사는 유닛도 같은 설정으로
+            }
 
             // 판매
             int value = d.SellValue(u.Star);
@@ -848,12 +896,6 @@ namespace MagicalGirlDefense.UI
                     locked ? Theme.Accent : new Color(1f, 0.97f, 0.9f), locked ? Color.white : Theme.Text, 19))
                 _gm.Shop.Locked = !locked;
             y += 68;
-
-            Theme.Label(new Rect(x, y, w, 26), "타겟", 16, Theme.SubText);
-            y += 26;
-            if (Theme.SoftButton(new Rect(x, y, w, 50), TargetName(_gm.TargetMode) + "  ▼", 19))
-                _gm.TargetMode = (TargetMode)(((int)_gm.TargetMode + 1) % 4);
-            y += 64;
 
             int income = _gm.Db.shop.WaveIncome(_gm.Coins, _gm.WaveEndBonus(), _gm.Synergy.Mods.interestCap);
             Theme.Label(new Rect(x, y, w, 26), "다음 웨이브 수입", 16, Theme.SubText);

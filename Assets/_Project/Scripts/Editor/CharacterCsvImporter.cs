@@ -56,6 +56,14 @@ namespace MagicalGirlDefense.EditorTools
                 d.portrait = LoadArt($"Characters/{id}_card.png") ?? d.portrait;
                 d.sprite = LoadArt($"Characters/{id}_sd.png") ?? d.sprite;
                 d.sheet = LoadArt($"Characters/{id}_sheet.png") ?? d.sheet;
+                if (id == SeiraForms.Id)
+                {
+                    var forms = new Sprite[System.Enum.GetValues(typeof(Lineage)).Length];
+                    foreach (var kv in SeiraForms.All)
+                        if (kv.Key != Lineage.None)
+                            forms[(int)kv.Key] = LoadArt($"Characters/{id}_{SeiraForms.SpriteKey(kv.Key)}_sd.png");
+                    d.formSprites = forms;
+                }
                 EditorUtility.SetDirty(d);
                 list.Add(d);
             }
