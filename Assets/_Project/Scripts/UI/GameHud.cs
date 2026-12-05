@@ -1076,6 +1076,15 @@ namespace MagicalGirlDefense.UI
             // 적·웨이브
             if (Theme.SoftButton(new Rect(x, y, half, 56), "적 모두 제거", 20)) { _gm.Waves.DevClearEnemies(); Toast("적을 모두 지웠어요"); }
             if (Theme.SoftButton(new Rect(x + half + 10, y, half, 56), "다음 웨이브 ▶▶", 20)) _gm.Waves.DevEndBattle();
+            y += 66;
+            // 적 체력 배율 (새로 나오는 적부터 적용)
+            float[] muls = { 0.25f, 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 3f, 5f };
+            int mi = System.Array.IndexOf(muls, GameManager.DevHpMul);
+            if (Theme.SoftButton(new Rect(x, y, 70, 56), "◀", 18)) GameManager.DevHpMul = muls[Mathf.Max(0, (mi < 0 ? 3 : mi) - 1)];
+            var mr = new Rect(x + 76, y, w - 152, 56);
+            Theme.Round(mr, Color.white, 12);
+            Theme.Label(mr, $"적 체력 ×{GameManager.DevHpMul:0.##}", 20, GameManager.DevHpMul == 1f ? Theme.Text : Theme.Accent, TextAnchor.MiddleCenter, true);
+            if (Theme.SoftButton(new Rect(x + w - 70, y, 70, 56), "▶", 18)) GameManager.DevHpMul = muls[Mathf.Min(muls.Length - 1, (mi < 0 ? 3 : mi) + 1)];
             y += 80;
 
             Theme.Label(new Rect(x, y, w, 30), $"웨이브 이동 (지금 {_gm.Waves.Wave})", 18, Theme.SubText, TextAnchor.MiddleLeft, true);

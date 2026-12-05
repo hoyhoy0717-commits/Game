@@ -20,9 +20,9 @@ namespace MagicalGirlDefense.EditorTools
         // ---- 난이도 손잡이 (값을 올리면 어려워짐) ----
         const float Coverage = 0.75f;        // 적이 사거리 밖에 있거나 넘치는 피해 손실
         const float WaveSeconds = 28f;       // 전투 20초 + 준비 8초 동안 처리해야 할 양
-        const float EarlyDifficulty = 0.55f; // 1웨이브: 추정 화력의 55%만 필요
-        const float LateDifficulty = 0.9f;   // 100웨이브: 90% 필요
-        const float BossExposure = 0.15f;    // 보스는 길을 돌기 때문에 유닛 사거리 안에 있는 시간 비율
+        const float EarlyDifficulty = 0.9f;  // 1웨이브: 추정 화력의 90% 필요
+        const float LateDifficulty = 2.2f;   // 100웨이브: 시뮬 평균 팀(시너지 약하게 가정)의 2.2배 → 시너지·3성 조합 필수
+        const float BossExposure = 0.3f;     // 보스는 길을 돌기 때문에 유닛 사거리 안에 있는 시간 비율
 
         static float Power(int w)
         {

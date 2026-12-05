@@ -39,9 +39,9 @@ namespace MagicalGirlDefense.Entities
             _sr.sortingOrder = 5;
         }
 
-        public void Spawn(WaveEntry w, PathLoop path, Sprite art)
+        public void Spawn(WaveEntry w, PathLoop path, Sprite art, float hpMul = 1f)
         {
-            MaxHp = Hp = w.hp;
+            MaxHp = Hp = w.hp * hpMul;
             Defense = w.defense;
             Speed = w.moveSpeed;
             IsBoss = w.isBoss;

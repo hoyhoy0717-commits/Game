@@ -108,6 +108,8 @@ namespace MagicalGirlDefense.Core
         public static bool DevMode { get; private set; }
         public static bool DevGodMode { get; set; }        // 패배 안 함
         public static bool DevInfiniteCoins { get; set; }  // 코인 999 유지
+        /// <summary>적 체력 배율 (웨이브표 다시 만들지 않고 난이도 시험).</summary>
+        public static float DevHpMul { get; set; } = 1f;
 
         public bool TryUnlockDev(string pin)
         {

@@ -146,7 +146,7 @@ namespace MagicalGirlDefense.Systems
         void Spawn()
         {
             var e = _pool.Get();
-            e.Spawn(_current, _gm.Path, _gm.EnemySprite(_current, Wave));
+            e.Spawn(_current, _gm.Path, _gm.EnemySprite(_current, Wave), GameManager.DevMode ? GameManager.DevHpMul : 1f);
             Enemies.Add(e);
             if (_current.isBoss)
             {
