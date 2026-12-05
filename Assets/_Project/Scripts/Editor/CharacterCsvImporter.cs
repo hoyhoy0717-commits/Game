@@ -55,6 +55,7 @@ namespace MagicalGirlDefense.EditorTools
                 d.description = Rest(c, 15);
                 d.portrait = LoadArt($"Characters/{id}_card.png") ?? d.portrait;
                 d.sprite = LoadArt($"Characters/{id}_sd.png") ?? d.sprite;
+                d.sheet = LoadArt($"Characters/{id}_sheet.png") ?? d.sheet;
                 EditorUtility.SetDirty(d);
                 list.Add(d);
             }
@@ -152,11 +153,15 @@ namespace MagicalGirlDefense.EditorTools
                 .Select(id => new ArtEntry { id = id, sprite = LoadArt($"UI/{id}.png") })
                 .ToList();
 
+            db.fx = GameDatabase.FxIds
+                .Select(id => new ArtEntry { id = id, sprite = LoadArt($"FX/{id}.png") })
+                .ToList();
+
             var fontGuid = AssetDatabase.FindAssets("t:Font", new[] { ArtDir + "Fonts" }).FirstOrDefault();
             db.font = fontGuid != null ? AssetDatabase.LoadAssetAtPath<Font>(AssetDatabase.GUIDToAssetPath(fontGuid)) : null;
 
             int found = db.backgrounds.Count(e => e.sprite != null) + db.enemies.Count(e => e.sprite != null)
-                        + db.ui.Count(e => e.sprite != null);
+                        + db.ui.Count(e => e.sprite != null) + db.fx.Count(e => e.sprite != null);
             Debug.Log($"Art linked: {found} images, font {(db.font != null ? db.font.name : "기본")}");
         }
 

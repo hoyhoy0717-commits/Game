@@ -18,8 +18,20 @@ namespace MagicalGirlDefense.Data
         public List<string> tags = new List<string>();   // MagicalGirl, DarkConsort, Class2A, FirstGen, Rookie ...
         public Role role;
         [TextArea] public string description;
-        public Sprite portrait;
-        public Sprite sprite;
+        public Sprite portrait;   // {id}_card.png  카드 일러스트
+        public Sprite sprite;     // {id}_sd.png    SD 한 장 (코드 모션)
+        public Sprite sheet;      // {id}_sheet.png 4열×3줄 모션 시트 (있으면 우선)
+
+        [System.NonSerialized] Sprite[] _frames;
+
+        /// <summary>시트를 자른 12프레임 (0~3 대기, 4~7 공격, 8~11 스킬). 시트가 없으면 null.</summary>
+        public Sprite[] Frames => sheet == null ? null : (_frames ??= SpriteSheet.Slice(sheet, id));
+
+        /// <summary>필드에 서 있는 모습: SD 한 장 → 시트 첫 프레임 → null.</summary>
+        public Sprite FieldSprite => sprite != null ? sprite : Frames?[0];
+
+        /// <summary>UI 얼굴/카드용: 카드 일러스트 → SD → 시트 첫 프레임.</summary>
+        public Sprite CardArt => portrait != null ? portrait : FieldSprite;
 
         [Header("1성 기준 공격")]
         public float attack = 10f;

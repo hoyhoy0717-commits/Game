@@ -447,9 +447,10 @@ namespace MagicalGirlDefense.UI
             var d = u.Data;
             Color tier = LineageColors.OfTier(d.tier);
             var inner = Shrink(r, 4);
-            if (d.portrait != null)
+            if (d.CardArt != null)
             {
-                Theme.SpriteCover(inner, d.portrait, 0.85f, 1.8f);
+                if (d.portrait == null) Theme.Round(inner, Color.Lerp(LineageColors.Of(d), Color.white, 0.6f), 10);
+                Theme.SpriteCover(inner, d.CardArt, 0.85f, 1.8f);
             }
             else
             {
@@ -484,11 +485,29 @@ namespace MagicalGirlDefense.UI
                 var cell = CellRectGui(u.Cell.x, u.Cell.y);
                 if (u == _selected) Theme.Border(Shrink(cell, 2), Theme.Accent, 3f, 10);
                 Theme.Label(new Rect(cell.x - 10, cell.y - 4, cell.width + 20, 20), Stars(u.Star), 15, new Color(1f, 0.72f, 0.15f), TextAnchor.MiddleCenter, true);
-                if (u.Data.sprite == null)
+                if (u.Data.FieldSprite == null)
                     Theme.Label(new Rect(cell.x - 10, cell.center.y - 12, cell.width + 20, 24), GivenName(u.Data), 15, Theme.Text, TextAnchor.MiddleCenter, true);
             }
 
+            DrawDamageNumbers();
             DrawBossBanner();
+        }
+
+        void DrawDamageNumbers()
+        {
+            if (Event.current.type != EventType.Repaint) return;
+            var shadow = new Color(0.25f, 0.12f, 0.25f, 0.85f);
+            foreach (var t in _gm.Fx.Texts)
+            {
+                Vector2 p = WorldToGui(t.pos);
+                if (!FieldRect.Contains(p)) continue;
+                float a = 1f - Mathf.Clamp01((t.age - Systems.FxSystem.TextLife * 0.6f) / (Systems.FxSystem.TextLife * 0.4f));
+                float pop = 1f + 0.4f * Mathf.Max(0f, 1f - t.age * 8f);
+                int size = Mathf.RoundToInt((t.big ? 26 : 19) * pop);
+                var r = new Rect(p.x - 80, p.y - 20, 160, 40);
+                Theme.Label(new Rect(r.x + 2, r.y + 2, r.width, r.height), t.text, size, Theme.WithAlpha(shadow, shadow.a * a), TextAnchor.MiddleCenter, true);
+                Theme.Label(r, t.text, size, Theme.WithAlpha(t.color, a), TextAnchor.MiddleCenter, true);
+            }
         }
 
         void DrawBossBanner()
@@ -541,7 +560,7 @@ namespace MagicalGirlDefense.UI
             // 일러스트
             var card = new Rect(r.x + 20, r.y + 20, 250, 334);
             Theme.Round(card, Color.Lerp(LineageColors.Of(d), Color.white, 0.55f), 16);
-            if (d.portrait != null) Theme.SpriteCover(Shrink(card, 3), d.portrait, 0.7f);
+            if (d.CardArt != null) Theme.SpriteCover(Shrink(card, 3), d.CardArt, 0.7f);
             else Theme.Label(card, GivenName(d), 40, Theme.WithAlpha(Theme.Text, 0.5f), TextAnchor.MiddleCenter, true);
             Theme.Border(card, tier, 4f, 16);
 
@@ -727,7 +746,7 @@ namespace MagicalGirlDefense.UI
             // 일러스트 (왼쪽)
             var art = new Rect(r.x + 6, r.y + 6, r.width * 0.42f, r.height - 12);
             Theme.Round(art, Color.Lerp(LineageColors.Of(d), Color.white, 0.45f), 12);
-            if (d.portrait != null) Theme.SpriteCover(art, d.portrait, 0.75f);
+            if (d.CardArt != null) Theme.SpriteCover(art, d.CardArt, 0.75f);
             else Theme.Label(art, GivenName(d).Substring(0, 1), 44, Theme.WithAlpha(Color.white, 0.9f), TextAnchor.MiddleCenter, true);
 
             // 비용 뱃지
@@ -887,7 +906,7 @@ namespace MagicalGirlDefense.UI
 
         void DrawSettings()
         {
-            var r = Modal(620, 470, "설정");
+            var r = Modal(620, 600, "설정");
             float x = r.x + 40, w = r.width - 80, y = r.y + 96;
 
             y = SettingRow(x, y, w, "준비시간", _gm.PrepEnabled ? "ON" : "OFF", () => _gm.PrepEnabled = !_gm.PrepEnabled);
@@ -895,6 +914,8 @@ namespace MagicalGirlDefense.UI
             y = SettingRow(x, y, w, "프레임", Application.targetFrameRate >= 60 ? "60fps" : "30fps",
                 () => Application.targetFrameRate = Application.targetFrameRate >= 60 ? 30 : 60);
             y = SettingRow(x, y, w, "배속", $"{_gm.Speed}x", _gm.CycleSpeed);
+            y = SettingRow(x, y, w, "공격 이펙트", _gm.Fx.Enabled ? "ON" : "OFF", () => _gm.Fx.Enabled = !_gm.Fx.Enabled);
+            y = SettingRow(x, y, w, "피해 숫자", _gm.Fx.ShowDamage ? "ON" : "OFF", () => _gm.Fx.ShowDamage = !_gm.Fx.ShowDamage);
 
             if (Theme.Button(new Rect(x, r.yMax - 84, w, 56), "처음부터 다시", new Color(1f, 0.92f, 0.94f), Theme.Accent, 22))
                 _popup = Popup.ConfirmRestart;

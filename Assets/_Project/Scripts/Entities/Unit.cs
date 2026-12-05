@@ -23,26 +23,24 @@ namespace MagicalGirlDefense.Entities
 
         float _cooldown;
         float _stackBonus;
-        SpriteRenderer _sr;
+        UnitView _view;
+
+        public UnitView View => _view;
 
         public void Init(CharacterData data, int star)
         {
             Data = data;
-            _sr = gameObject.AddComponent<SpriteRenderer>();
-            _sr.sprite = data.sprite != null ? data.sprite : SpriteFactory.Circle;
-            _sr.color = data.sprite != null ? Color.white : LineageColors.Of(data);
-            _sr.sortingOrder = 10;
+            var body = new GameObject("Body");
+            body.transform.SetParent(transform, false);
+            _view = body.AddComponent<UnitView>();
+            _view.Init(data);
             SetStar(star);
         }
 
         public void SetStar(int star)
         {
             Star = Mathf.Clamp(star, 1, CharacterData.MaxStar);
-            // 스프라이트 해상도와 무관하게 칸에 맞춤
-            Vector2 size = _sr.sprite.bounds.size;
-            float fit = 0.9f / Mathf.Max(0.01f, Mathf.Max(size.x, size.y));
-            float shrink = Data.sprite != null ? 1f : 0.7f; // 임시 원은 조금 작게
-            transform.localScale = Vector3.one * fit * shrink * (0.85f + 0.08f * Star);
+            _view.SetStar(Star);
             _stackBonus = 0f;
         }
 
@@ -64,8 +62,10 @@ namespace MagicalGirlDefense.Entities
             _cooldown = 1f / Mathf.Max(0.1f, speed);
 
             float dmg = CurrentAttack(gm);
-            if (gm.Rng.NextDouble() < mods.crit) dmg *= 2f;
-            gm.Combat.Attack(this, target, dmg);
+            bool crit = gm.Rng.NextDouble() < mods.crit;
+            if (crit) dmg *= 2f;
+            bool skill = gm.Combat.Attack(this, target, dmg, crit);
+            _view.Play(skill, target.Pos, _cooldown);
         }
 
         public void OnKill()

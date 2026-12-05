@@ -20,6 +20,7 @@ namespace MagicalGirlDefense.Core
         public SynergySystem Synergy { get; private set; }
         public WaveSystem Waves { get; private set; }
         public CombatSystem Combat { get; private set; }
+        public FxSystem Fx { get; private set; }
         public DpsMeter Dps { get; } = new DpsMeter();
 
         public int Coins { get; set; }
@@ -76,6 +77,7 @@ namespace MagicalGirlDefense.Core
             Board = new Board(this, Db.shop.benchSlots);
             Waves = new WaveSystem(this, enemyRoot);
             Combat = new CombatSystem(this);
+            Fx = new FxSystem(this, transform);
             Shop = new ShopSystem(this);
 
             Coins = Db.shop.startCoins;
@@ -95,6 +97,7 @@ namespace MagicalGirlDefense.Core
             Waves.Tick(dt);
             if (GameOver) return;
             foreach (var u in Board.FieldUnits.ToList()) u.Tick(dt, this);
+            Fx.Tick(dt);
         }
 
         // ---------- 시간 ----------

@@ -33,6 +33,7 @@ namespace MagicalGirlDefense.Data
         public List<ArtEntry> backgrounds = new List<ArtEntry>();
         public List<ArtEntry> enemies = new List<ArtEntry>();
         public List<ArtEntry> ui = new List<ArtEntry>();
+        public List<ArtEntry> fx = new List<ArtEntry>();
         public Font font;
 
         Dictionary<Tier, List<CharacterData>> _byTier;
@@ -54,6 +55,14 @@ namespace MagicalGirlDefense.Data
             list?.FirstOrDefault(e => e != null && e.id == id);
 
         public Sprite UiIcon(string id) => Find(ui, id)?.sprite;
+        public Sprite FxSprite(string id)
+        {
+            var sp = Find(fx, id)?.sprite;
+            return sp != null ? sp : null;   // Unity의 '가짜 null'을 진짜 null로 (?? 연산용)
+        }
+
+        /// <summary>공용 이펙트 이미지 (Art/FX/{id}.png, 흰색으로 그리면 코드가 계열색으로 물들임).</summary>
+        public static readonly string[] FxIds = { "fx_glow", "fx_spark", "fx_ring", "fx_circle", "fx_beam" };
 
         // ---------- 기본 목록 (임포터가 이 id로 Art 폴더를 찾음) ----------
 
